@@ -745,7 +745,13 @@ let ZC=null,zcLoad=null;const zf={esp:'',fase:'',solo:'',man:''};
 const ZNOME={Arabica:'Arábica',Canephora:'Canephora',Conilon:'Conilon',Implantacao:'Implantação',Producao:'Produção'};
 const zn=v=>ZNOME[v]||(v===v.toUpperCase()?v.charAt(0)+v.slice(1).toLowerCase():v);
 function zcarregar(){if(zcLoad)return zcLoad;zcLoad=J('zarc_comb.json').then(d=>{
-    d.mun.forEach(m=>{m.k=norm(m[0])+'|'+m[1];m.reg=S2R[m[1]];});
+    // Coordenada: a da sede (mesma dos outros mapas) quando o município está na base; senão a do arquivo.
+    // Ponto fora do retângulo do próprio estado (centróide puxado por ilhas, ex.: Vitória/ES com Trindade) é corrigido ou escondido.
+    const SEDE={'vitoria|ES':[-20.316,-40.313]},UBX={};feats.forEach(f=>UBX[f.properties.sigla]=bbox([f]));
+    const MK2=new Map(MUN.map(x=>[x.k+'|'+x.uf,x]));
+    d.mun.forEach(m=>{m.k=norm(m[0])+'|'+m[1];m.reg=S2R[m[1]];const mm=MK2.get(m.k),fx=SEDE[m.k];
+      if(mm){m[2]=mm.la;m[3]=mm.lo;}else if(fx){m[2]=fx[0];m[3]=fx[1];}
+      const B=UBX[m[1]];if(m[2]!=null&&B&&(m[3]*K<B.x0-.05||m[3]*K>B.x1+.05||-m[2]<B.y0-.05||-m[2]>B.y1+.05)){m[2]=null;m[3]=null;}});
     ['esp','fase','solo','man'].forEach(k=>{const el=$('#z-'+k);el.innerHTML='<option value="">Todos</option>'+d.dims[k].map((v,i)=>`<option value="${i}">${esc(zn(v))}</option>`).join('');
       el.onchange=()=>{zf[k]=el.value;clima();};});
     $('#z-clr').onclick=()=>{Object.keys(zf).forEach(k=>{zf[k]='';$('#z-'+k).value='';});clima();};

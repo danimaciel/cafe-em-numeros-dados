@@ -130,14 +130,19 @@ def combinacoes(cli, saida=Path("site/dados/zarc_comb.json")):
     dims = {d: sorted({r[c] or "" for r in sem}) for d, c in
             [("esp", "tipo_cafe"), ("fase", "fase"), ("solo", "solo"), ("man", "outros_manejos")]}
     dims["cat"] = sorted({r["cat"] or "" for r in jan})
-    cen = centroides()
+    # Coordenada da sede (municipios.csv) primeiro, igual aos outros mapas. O centróide do polígono só entra para
+    # quem não está no cadastro: em município com ilhas distantes ele cai no mar (ex.: Vitória/ES, por causa de
+    # Trindade e Martim Vaz).
+    cen = {}
     try:
         import csv
         for r in csv.DictReader(open("dados/site_fixos/municipios.csv", encoding="utf-8")):
-            cen.setdefault((sem_acento(r.get("nome") or r.get("municipio") or ""), r.get("uf") or r.get("sigla_uf")),
-                           (float(r["lat"]), float(r["lon"])))
+            cen[(sem_acento(r.get("nome") or r.get("municipio") or ""), r.get("uf") or r.get("sigla_uf"))] = \
+                (float(r["lat"]), float(r["lon"]))
     except Exception as e:  # noqa: BLE001
         print("::warning::municipios.csv:", str(e)[:120])
+    for k, v in centroides().items():
+        cen.setdefault(k, v)
     mun, mi = [], {}
     c = []
     dup = sem_jan = 0
