@@ -122,6 +122,8 @@ def censo(M, fixos):
         if k and r.estabelecimentos_cafe_total > 0:
             M[k]['e'] = [int(r.estabelecimentos_arabica), int(r.estabelecimentos_conilon), int(r.estabelecimentos_familiar),
                          int(r.estabelecimentos_nao_familiar), int(r.estabelecimentos_cafe_total)]
+            if hasattr(r, 'estabelecimentos_familiar_arabica'):  # familiar por espécie (filtro de espécie da página)
+                M[k]['e'] += [int(r.estabelecimentos_familiar_arabica), int(r.estabelecimentos_familiar_conilon)]
     s = pd.read_csv(fixos / 'censo2017_6768_produtores.csv.gz')
     for cod, g in s.groupby('cod_mun'):
         k = C2K.get(int(cod))
@@ -240,7 +242,7 @@ def main():
     novo['mun.json'] = {
         'anos': anos, 'idades': IDADES_CURTAS,
         'legenda': 'p: PAM por espécie (a=arábica, c=canephora) e indicador (q t, h área colhida ha, l área plantada ha, '
-                   'v valor mil R$, pl/ph/pv participação %); e: [estab arábica, canephora, familiar, não familiar, total] '
+                   'v valor mil R$, pl/ph/pv participação %); e: [estab arábica, canephora, familiar, não familiar, total, familiar arábica, familiar canephora] '
                    'Censo 2017; s: produtores Censo 2017 (t,h,m, a=idade [h,m], wa/wc mulheres estimadas)',
         'mun': out}
     if Path(a.autores).exists():

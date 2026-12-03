@@ -67,6 +67,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .flt select,.flt input{background:var(--roast-2);color:var(--roast-ink);border:1px solid #4a3326;border-radius:7px;padding:5px 8px;font-size:.92rem;text-transform:none;letter-spacing:0;max-width:100%}
 .flt input{width:13rem}
 .flt input::placeholder{color:var(--roast-muted)}
+#f-tipo.on{border-color:var(--gold);background:var(--gold);color:#1d120c;font-weight:600}
 .fbar{display:flex;gap:8px 18px;flex-wrap:wrap;justify-content:space-between;padding-block:0 10px}
 .clr{border:1px solid #4a3326;background:transparent;color:var(--gold);border-radius:7px;padding:5px 10px;cursor:pointer;font-size:.88rem}
 .tbanner{background:var(--soft);border-bottom:1px solid var(--line);font-size:.9rem;color:var(--muted)}
@@ -196,7 +197,7 @@ footer .wrap{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:2
   </div>
   <div class="flt" id="flt">
     <label for="f-ano">Ano <select id="f-ano"></select></label>
-    <label for="f-tipo">Café <select id="f-tipo"><option>Total</option><option>Arábica</option><option>Canephora</option></select></label>
+    <label for="f-tipo">Espécie <select id="f-tipo"><option value="Total">Arábica e canephora</option><option>Arábica</option><option>Canephora</option></select></label>
   </div>
 </div></nav>
 <div class="tbanner" id="tbanner" hidden><div class="wrap" id="tbanner-t"></div></div>
@@ -400,6 +401,7 @@ footer .wrap{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:2
     <div class="bars" id="c-techtipo" style="margin-bottom:14px"></div>
     <div class="techs" id="c-tech"></div>
   </div>
+  <p class="src" style="margin-top:12px">* Filtro de espécie nesta aba: as publicações não têm um campo de espécie, então o filtro busca as palavras arábica (Arábica) ou canephora, conilon e robusta (Canephora) no título e nas palavras-chave. Publicações que tratam da espécie sem citar essas palavras ficam de fora.</p>
 </div></section>
 </main>
 
@@ -468,7 +470,8 @@ const tLevel=(T=terr)=>T.mun?'mun':T.uf?'uf':T.reg?'reg':'br';
 function inT(m,T=terr){return T.mun?m===T.mun:T.uf?m.uf===T.uf:T.reg?m.reg===T.reg:true;}
 const scopeMun=(T=terr)=>MUN.filter(m=>inT(m,T));
 const scopeUF=(T=terr)=>T.uf?[T.uf]:T.reg?REG[T.reg]:Object.values(SIG);
-function estT(T=terr){const r=[0,0,0,0,0];scopeMun(T).forEach(m=>m.e&&m.e.forEach((v,i)=>r[i]+=v));return{ar:r[0],cn:r[1],fam:r[2],nfam:r[3],tot:r[4]};}
+function eSp(e){if(!e)return null;const fa=e[5]??0,fc=e[6]??0;return st.tipo==='Arábica'?[e[0],0,fa,e[0]-fa,e[0]]:st.tipo==='Canephora'?[0,e[1],fc,e[1]-fc,e[1]]:e.slice(0,5);}
+function estT(T=terr){const r=[0,0,0,0,0];scopeMun(T).forEach(m=>{const e=eSp(m.e);if(e)e.forEach((v,i)=>r[i]+=v);});return{ar:r[0],cn:r[1],fam:r[2],nfam:r[3],tot:r[4]};}
 function socT(T=terr){const o={t:0,h:0,m:0,wa:0,wc:0,a:mj.idades.map(()=>[0,0]),n:0};scopeMun(T).forEach(m=>{const s=m.s;if(!s)return;o.n++;o.t+=s.t;o.h+=s.h;o.m+=s.m;o.wa+=s.wa;o.wc+=s.wc;s.a.forEach((x,i)=>{o.a[i][0]+=x[0];o.a[i][1]+=x[1];});});
   const old=o.a[5][0]+o.a[5][1]+o.a[6][0]+o.a[6][1],yng=o.a[0][0]+o.a[0][1];o.env=yng?old/yng:null;return o;}
 const UNIT={prod:{f:v=>sc(v)},valor:{f:v=>'R$ '+big(v*1000)},area:{f:v=>nf(v)+' ha'},yield:{f:v=>nf(v,1)+' sc/ha'}};
@@ -505,15 +508,17 @@ $('#f-clear').onclick=()=>setTerr({});
 fillUF();fillMun();
 $('#f-ano').innerHTML=`<option value="all">${Y0}–${Y1}</option>`+YEARS.slice().reverse().map(y=>`<option value="${y}">${y}</option>`).join('');
 $('#f-ano').onchange=e=>{st.ano=e.target.value;renderPam();};
-$('#f-tipo').onchange=e=>{st.tipo=e.target.value;renderPam();};
+$('#f-tipo').onchange=e=>{st.tipo=e.target.value;e.target.classList.toggle('on',st.tipo!=='Total');syncZ();if(page==='visao'||page==='territorio')renderPam();else R[page]();banner();};
+function syncZ(){if(!ZC)return;const i=st.tipo==='Total'?'':String(ZC.dims.esp.findIndex(v=>norm(v)===norm(st.tipo)));zf.esp=i==='-1'?'':i;const el=$('#z-esp');if(el)el.value=zf.esp;}
 function setSeg(id,key,cb){$$(`#${id} button`).forEach(b=>b.onclick=()=>{$$(`#${id} button`).forEach(x=>x.setAttribute('aria-pressed',x===b));key(b.dataset.v);cb();});}
 setSeg('m-mode',v=>st.mode=v,()=>mapa());
 setSeg('m-ind',v=>st.ind=v,()=>{mapa();ranking();});
 function banner(){const lv=tLevel(),b=$('#tbanner');
   const sem={clima:ZC?'':'Os números do ZARC abaixo são do Brasil, como no painel oficial.',pesquisa:'As publicações não têm localização geográfica; os números abaixo valem para toda a Embrapa.'}[page];
-  if(lv==='br'&&!sem){b.hidden=true;return;}
+  const semEsp=st.tipo!=='Total'&&page==='produtores'?` Os dados de produtores do Censo (idade e sexo) não são separados por espécie: os números abaixo valem para todo o café, exceto a estimativa de mulheres por espécie.`:'';
+  if(lv==='br'&&!sem&&!semEsp){b.hidden=true;return;}
   const tsel=page==='pesquisa'&&$('#p-cl').value?` <b>Filtrando pelo tema ${esc(CL[$('#p-cl').value])}.</b> <button type="button" class="clr" id="cl-clear">Ver todos os temas</button>`:'';
-  b.hidden=false;$('#tbanner-t').innerHTML=(lv!=='br'?`Recorte: <b>${esc(tLabel())}</b>${terr.mun?` · ${NAME[terr.uf]} · ${terr.reg}`:terr.uf?` · ${terr.reg}`:''}. `:'')+(sem?esc(sem):'')+tsel;const cc=$('#cl-clear');if(cc)cc.onclick=()=>{$('#p-cl').value='';shown=20;pesquisa();pubs();banner();};}
+  b.hidden=false;$('#tbanner-t').innerHTML=(lv!=='br'?`Recorte: <b>${esc(tLabel())}</b>${terr.mun?` · ${NAME[terr.uf]} · ${terr.reg}`:terr.uf?` · ${terr.reg}`:''}. `:'')+(sem?esc(sem):'')+semEsp+tsel;const cc=$('#cl-clear');if(cc)cc.onclick=()=>{$('#p-cl').value='';shown=20;pesquisa();pubs();banner();};}
 
 /* ---------- gráficos genéricos ---------- */
 function lines(el,series,{H=220,fmt=v=>nf(v,1),stack=false,onPick=null,sel=null}={}){
@@ -650,19 +655,20 @@ function munCard(){
 /* ---------- estabelecimentos ---------- */
 function estab(){
   const b=estT(),lv=tLevel(),L=tLabel();
-  $('#est-title').innerHTML=b.tot?`${nf(b.tot)} estabelecimentos com café ${emN(terr)}`:`Nenhum estabelecimento com café em ${esc(L)}`;
-  $('#est-stats').innerHTML=[stat('Estabelecimentos com café',nf(b.tot),'Censo Agropecuário 2017'),stat('Com arábica',nf(b.ar),b.tot?nf(b.ar/b.tot*100,1)+'% do total':''),stat('Com canephora',nf(b.cn),b.tot?nf(b.cn/b.tot*100,1)+'% do total':''),stat('Agricultura familiar',b.tot?nf(b.fam/b.tot*100,2)+'%':'–',nf(b.fam)+' estabelecimentos')].join('');
+  const spT=st.tipo==='Total'?'café':st.tipo==='Arábica'?'café arábica':'café canephora';
+  $('#est-title').innerHTML=b.tot?`${nf(b.tot)} estabelecimentos com ${spT} ${emN(terr)}`:`Nenhum estabelecimento com café em ${esc(L)}`;
+  $('#est-stats').innerHTML=[...(st.tipo==='Total'?[stat('Estabelecimentos com café',nf(b.tot),'Censo Agropecuário 2017'),stat('Com arábica',nf(b.ar),b.tot?nf(b.ar/b.tot*100,1)+'% do total':''),stat('Com canephora',nf(b.cn),b.tot?nf(b.cn/b.tot*100,1)+'% do total':'')]:(()=>{const t=st.tipo,all=(()=>{const k=st.tipo;st.tipo='Total';const a=estT();st.tipo=k;return a;})();return[stat(`Estabelecimentos com ${t.toLowerCase()}`,nf(b.tot),'Censo Agropecuário 2017'),stat('Parte do total de estabelecimentos com café',all.tot?nf(b.tot/all.tot*100,1)+'%':'–',`de ${nf(all.tot)} ${emN(terr)}`),stat('Não familiares',nf(b.nfam),b.tot?nf(b.nfam/b.tot*100,1)+'% deste café':'')];})()),stat('Agricultura familiar',b.tot?nf(b.fam/b.tot*100,2)+'%':'–',nf(b.fam)+' estabelecimentos')].join('');
   const mode=$('#est-mode button[aria-pressed="true"]').dataset.v;
-  $('#est-leg').innerHTML=mode==='sp'?'<span><i class="sw" style="background:var(--arabica)"></i>Arábica</span><span><i class="sw" style="background:var(--canephora)"></i>Canephora</span><span>· % dos estabelecimentos</span>':'<span><i class="sw" style="background:var(--gold)"></i>Familiar</span><span><i class="sw" style="background:var(--muted)"></i>Não familiar</span>';
+  $('#est-leg').innerHTML=mode==='sp'&&st.tipo==='Total'?'<span><i class="sw" style="background:var(--arabica)"></i>Arábica</span><span><i class="sw" style="background:var(--canephora)"></i>Canephora</span><span>· % dos estabelecimentos</span>':'<span><i class="sw" style="background:var(--gold)"></i>Familiar</span><span><i class="sw" style="background:var(--muted)"></i>Não familiar</span>';
   const byMun=lv==='uf'||lv==='mun';
   const YP=st.ano==='all'?Y1:+st.ano;
-  let units=byMun?MUN.filter(m=>m.uf===terr.uf&&m.e).map(m=>({l:m.n,m,ar:m.e[0],cn:m.e[1],fam:m.e[2],nfam:m.e[3],tot:m.e[4],prod17:munV(m,YP,'Total','prod')}))
-    :scopeUF().map(s=>{const e=estT({uf:s});return{l:NAME[s],s,...e,prod17:get(YP,NAME[s],'Total','prod')};}).filter(u=>u.tot>0);
+  let units=byMun?MUN.filter(m=>m.uf===terr.uf&&m.e).map(m=>{const e=eSp(m.e);return{l:m.n,m,ar:e[0],cn:e[1],fam:e[2],nfam:e[3],tot:e[4],prod17:munV(m,YP,st.tipo,'prod')};}).filter(u=>u.tot>0)
+    :scopeUF().map(s=>{const e=estT({uf:s});return{l:NAME[s],s,...e,prod17:get(YP,NAME[s],st.tipo,'prod')};}).filter(u=>u.tot>0);
   units.sort((a,b)=>b.tot-a.tot);
   $('#est-h1').textContent=byMun?`Perfil dos municípios ${deN({uf:terr.uf})}`:'Perfil por estado';
   let top=units.slice(0,12);if(terr.mun){const i=units.findIndex(u=>u.m===terr.mun);if(i>=12)top=[...top.slice(0,11),units[i]];}
   const pick=it=>it.m?setTerr({mun:it.m}):setTerr({uf:it.s});
-  bars($('#c-estuf'),top.map(u=>mode==='sp'?{l:u.l,hi:u.m&&u.m===terr.mun,m:u.m,s:u.s,parts:[{v:u.ar/u.tot*100,c:'var(--arabica)'},{v:u.cn/u.tot*100,c:'var(--canephora)'}],t:nf(u.tot),tip:`<b>${esc(u.l)}</b><br>Arábica ${nf(u.ar)} (${nf(u.ar/u.tot*100,1)}%)<br>Canephora ${nf(u.cn)} (${nf(u.cn/u.tot*100,1)}%)`}
+  bars($('#c-estuf'),top.map(u=>mode==='sp'&&st.tipo==='Total'?{l:u.l,hi:u.m&&u.m===terr.mun,m:u.m,s:u.s,parts:[{v:u.ar/u.tot*100,c:'var(--arabica)'},{v:u.cn/u.tot*100,c:'var(--canephora)'}],t:nf(u.tot),tip:`<b>${esc(u.l)}</b><br>Arábica ${nf(u.ar)} (${nf(u.ar/u.tot*100,1)}%)<br>Canephora ${nf(u.cn)} (${nf(u.cn/u.tot*100,1)}%)`}
     :{l:u.l,hi:u.m&&u.m===terr.mun,m:u.m,s:u.s,parts:[{v:u.fam/u.tot*100,c:'var(--gold)'},{v:u.nfam/u.tot*100,c:'var(--muted)'}],t:nf(u.fam/u.tot*100,0)+'%',tip:`<b>${esc(u.l)}</b><br>Familiar ${nf(u.fam)}<br>Não familiar ${nf(u.nfam)}`}),{max:100,click:pick});
   // dispersão
   $('#sc-note').textContent=`Cada ponto é um ${byMun?'município '+deN({uf:terr.uf}):'estado'} (escala logarítmica). Produção da PAM ${YP}, ano mais recente.`;
@@ -681,9 +687,9 @@ function estab(){
     if(!byMun&&big3.includes(p)||sel)s+=`<text x="${xs(p.tot)+9}" y="${ys(p.prod17)+4}" style="fill:var(--ink)">${esc(p.s||p.l)}</text>`;});
   el.innerHTML=s+'</svg>';
   el.querySelectorAll('circle').forEach(c=>{const p=pts[+c.dataset.k];c.onmousemove=e=>showTip(e,`<b>${esc(p.l)}</b><br>${nf(p.tot)} estabelecimentos<br>${nf(p.prod17)} t em ${YP}`);c.onmouseleave=hideTip;c.onclick=()=>{hideTip();pick(p);};});}
-  const tm=MUN.filter(m=>inT(m,lv==='mun'?{uf:terr.uf}:terr)&&m.e).sort((a,b)=>b.e[4]-a.e[4]).slice(0,12);
-  $('#estmun-n').textContent=`Arábica e canephora · ${lv==='mun'?NAME[terr.uf]:L}`;
-  bars($('#c-estmun'),tm.map(m=>({l:m.lab,m,hi:m===terr.mun,parts:[{v:m.e[0],c:'var(--arabica)'},{v:m.e[1],c:'var(--canephora)'}],t:nf(m.e[4]),tip:`<b>${esc(m.lab)}</b><br>Arábica ${nf(m.e[0])}<br>Canephora ${nf(m.e[1])}<br>Familiar ${nf(m.e[2])}`})),{click:it=>setTerr({mun:it.m})});
+  const tm=MUN.filter(m=>inT(m,lv==='mun'?{uf:terr.uf}:terr)&&m.e&&eSp(m.e)[4]>0).sort((a,b)=>eSp(b.e)[4]-eSp(a.e)[4]).slice(0,12);
+  $('#estmun-n').textContent=`${st.tipo==='Total'?'Arábica e canephora':st.tipo} · ${lv==='mun'?NAME[terr.uf]:L}`;
+  bars($('#c-estmun'),tm.map(m=>({l:m.lab,m,hi:m===terr.mun,parts:[{v:eSp(m.e)[0],c:'var(--arabica)'},{v:eSp(m.e)[1],c:'var(--canephora)'}],t:nf(eSp(m.e)[4]),tip:`<b>${esc(m.lab)}</b><br>Arábica ${nf(m.e[0])}<br>Canephora ${nf(m.e[1])}<br>Familiar ${nf(m.e[2])}`})),{click:it=>setTerr({mun:it.m})});
   $('#est-h2').textContent=byMun?`Estabelecimentos e produção nos municípios ${deN({uf:terr.uf})}`:'Estabelecimentos e produção por estado';
   $('#t-est').innerHTML=`<thead><tr><th>${byMun?'Município':'Estado'}</th><th>Arábica</th><th>Canephora</th><th>Familiar</th><th>Produção ${YP} (t)</th></tr></thead><tbody>`+units.slice(0,byMun?60:30).map(u=>`<tr${u.m&&u.m===terr.mun?' style="font-weight:700"':''}><td>${esc(u.l)}</td><td>${nf(u.ar)}</td><td>${nf(u.cn)}</td><td>${nf(u.fam/u.tot*100,0)}%</td><td>${nf(u.prod17)}</td></tr>`).join('')+'</tbody>'+(byMun&&units.length>60?`<caption class="src" style="caption-side:bottom;text-align:left">Mostrando os 60 municípios com mais estabelecimentos de ${units.length}.</caption>`:'');
 }
@@ -753,9 +759,9 @@ function zcarregar(){if(zcLoad)return zcLoad;zcLoad=J('zarc_comb.json').then(d=>
       if(mm){m[2]=mm.la;m[3]=mm.lo;}else if(fx){m[2]=fx[0];m[3]=fx[1];}
       const B=UBX[m[1]];if(m[2]!=null&&B&&(m[3]*K<B.x0-.05||m[3]*K>B.x1+.05||-m[2]<B.y0-.05||-m[2]>B.y1+.05)){m[2]=null;m[3]=null;}});
     ['esp','fase','solo','man'].forEach(k=>{const el=$('#z-'+k);el.innerHTML='<option value="">Todos</option>'+d.dims[k].map((v,i)=>`<option value="${i}">${esc(zn(v))}</option>`).join('');
-      el.onchange=()=>{zf[k]=el.value;clima();};});
+      el.onchange=()=>{zf[k]=el.value;if(k==='esp'){st.tipo=el.value===''?'Total':(norm(d.dims.esp[+el.value])==='arabica'?'Arábica':'Canephora');$('#f-tipo').value=st.tipo;$('#f-tipo').classList.toggle('on',st.tipo!=='Total');banner();}clima();};});
     $('#z-clr').onclick=()=>{Object.keys(zf).forEach(k=>{zf[k]='';$('#z-'+k).value='';});clima();};
-    ZC=d;}).catch(()=>{ZC=false;});return zcLoad;}
+    ZC=d;syncZ();}).catch(()=>{ZC=false;});return zcLoad;}
 function zInT(m,T=terr){return T.mun?m.k===norm(T.mun.n)+'|'+T.mun.uf:T.uf?m[1]===T.uf:T.reg?m.reg===T.reg:true;}
 function zSel(T=terr,useT=true){const M=ZC.mun,f=['esp','fase','solo','man'].map(k=>zf[k]===''?-1:+zf[k]);
   return ZC.c.filter(c=>(f[0]<0||c[1]===f[0])&&(f[1]<0||c[2]===f[1])&&(f[2]<0||c[3]===f[2])&&(f[3]<0||c[4]===f[3])&&(!useT||zInT(M[c[0]],T)));}
@@ -809,9 +815,11 @@ function zmapa(all){
 const CL=Object.fromEntries(emb.clusters.map(c=>[c.id,c.nome]));
 let shown=20;
 emb.pubs.forEach(p=>p._s=norm(p.t+' '+p.a+' '+(p.k||'')));
-function filtPubs({termo='',unidade='',tema=''}={}){const q=norm(termo).trim();return emb.pubs.filter(p=>(!q||q.split(/\s+/).every(w=>p._s.includes(w)))&&(!unidade||p.u===unidade)&&(!tema||p.c==tema));}
-function embView(){const sel=$('#p-cl').value;if(!sel)return{sel:'',anos:emb.anos,unidades:emb.unidades,autores:emb.autores_top,palavras:emb.palavras,n:emb.kpi.pubs};
-  const P=emb.pubs.filter(p=>String(p.c)===sel),anos={},un={},au={},kw={},ok=new Set(Object.keys(emb.autores_top));
+const SPRX={'Arábica':/arabica|arabic\b|arabico/,'Canephora':/canephora|conilon|conillon|robusta|canefora/};
+const spOk=p=>st.tipo==='Total'||SPRX[st.tipo].test(norm(p.t+' '+(p.k||'')));
+function filtPubs({termo='',unidade='',tema=''}={}){const q=norm(termo).trim();return emb.pubs.filter(p=>(!q||q.split(/\s+/).every(w=>p._s.includes(w)))&&(!unidade||p.u===unidade)&&(!tema||p.c==tema)&&spOk(p));}
+function embView(){const sel=$('#p-cl').value;if(!sel&&st.tipo==='Total')return{sel:'',anos:emb.anos,unidades:emb.unidades,autores:emb.autores_top,palavras:emb.palavras,n:emb.kpi.pubs};
+  const P=emb.pubs.filter(p=>(!sel||String(p.c)===sel)&&spOk(p)),anos={},un={},au={},kw={},ok=new Set(Object.keys(emb.autores_top));
   const cnt=(o,k)=>{if(k)o[k]=(o[k]||0)+1;};
   P.forEach(p=>{cnt(anos,p.y);cnt(un,p.u);(p.a||'').split(';').map(x=>x.trim()).filter(x=>ok.has(x)).forEach(x=>cnt(au,x));
     [...new Set((p.k||'').split(/[;,]/).map(x=>x.trim()).filter(Boolean))].forEach(x=>cnt(kw,x));});
@@ -820,7 +828,7 @@ function embView(){const sel=$('#p-cl').value;if(!sel)return{sel:'',anos:emb.ano
 function pesquisa(){
   const k=emb.kpi,V=embView(),selN=V.sel?CL[V.sel]:'';
   $$('.emb-sel').forEach(e=>e.textContent=V.sel?`Tema: ${selN}`:'');
-  $('#pes-stats').innerHTML=[stat(V.sel?'Publicações do tema':'Publicações sobre café',nf(V.n),V.sel?`${nf(V.n/k.pubs*100,1)}% de ${nf(k.pubs)}`:`até ${k.ano_max}`),stat('Autores envolvidos',nf(k.autores),`${nf(k.autores_embrapa)} da Embrapa · ${nf(k.autores_externos)} externos`),stat('Autores por publicação',nf(k.media_autores,1),'média'),stat('Unidades da Embrapa',nf(k.unidades),'com publicações sobre café'),stat('Soluções tecnológicas',nf(emb.tecnologias.length),'no portal da Embrapa')].join('');
+  $('#pes-stats').innerHTML=[stat(V.sel||st.tipo!=='Total'?`Publicações${V.sel?' do tema':''}${st.tipo!=='Total'?' sobre '+st.tipo.toLowerCase()+'*':''}`:'Publicações sobre café',nf(V.n),V.sel||st.tipo!=='Total'?`${nf(V.n/k.pubs*100,1)}% de ${nf(k.pubs)}`:`até ${k.ano_max}`),stat('Autores envolvidos',nf(k.autores),`${nf(k.autores_embrapa)} da Embrapa · ${nf(k.autores_externos)} externos`),stat('Autores por publicação',nf(k.media_autores,1),'média'),stat('Unidades da Embrapa',nf(k.unidades),'com publicações sobre café'),stat('Soluções tecnológicas',nf(emb.tecnologias.length),'no portal da Embrapa')].join('');
   const el=$('#c-pubano'),ys=Object.keys(emb.anos).map(Number),a0=Math.min(...ys),a1=Math.max(...ys),W=Math.max(280,el.clientWidth),H=220,m={l:34,r:8,t:10,b:24},max=Math.max(...Object.values(V.anos),1);
   const xs=y=>m.l+(y-a0)/(a1-a0)*(W-m.l-m.r),yy=v=>H-m.b-v/max*(H-m.t-m.b),bw=Math.max(1,(W-m.l-m.r)/(a1-a0+1)-1);
   let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}">`;
@@ -867,7 +875,7 @@ function renderPam(){if(page==='visao')safra();if(page==='territorio')R.territor
 function show(p){page=PAGES.includes(p)?p:'visao';
   $$('[data-page]').forEach(el=>el.hidden=el.dataset.page!==page);
   $$('#chap a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+page));
-  $('#flt').hidden=!(page==='visao'||page==='territorio');
+  $('#flt').hidden=false;$('#f-ano').closest('label').hidden=!(page==='visao'||page==='territorio'||page==='estabelecimentos');
   R[page]();banner();scrollTo(0,0);post();}
 addEventListener('hashchange',()=>show(location.hash.slice(1)));
 function go(p){if(location.hash==='#'+p)show(p);else location.hash=p;}
