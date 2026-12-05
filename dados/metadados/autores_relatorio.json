@@ -1,0 +1,47 @@
+{
+ "redape": "dados/redape/2026-12/publicacoes-da-embrapa-2026-12.csv",
+ "registros_redape": 186344,
+ "publicacoes_cafe_redape": 3517,
+ "publicacoes_na_tabela": 3501,
+ "publicacoes_novas": 32,
+ "na_tabela_mas_fora_do_redape": 16,
+ "exemplos_fora_do_redape": [
+  "1006141",
+  "1020873",
+  "1021086",
+  "1026079",
+  "1087209",
+  "1173654",
+  "17415",
+  "187699",
+  "191187",
+  "428431",
+  "710405",
+  "880345",
+  "909562",
+  "964547",
+  "973017",
+  "983790"
+ ],
+ "situacao": "32 publicações acrescentadas",
+ "linhas": {
+  "antes": 113624,
+  "depois": 114547
+ },
+ "por_ano": {
+  "2007.0": 1,
+  "2008.0": 2,
+  "2009.0": 1,
+  "2010.0": 1,
+  "2012.0": 4,
+  "2013.0": 3,
+  "2015.0": 1,
+  "2016.0": 2,
+  "2017.0": 3,
+  "2020.0": 2,
+  "2022.0": 3,
+  "2025.0": 1,
+  "2026.0": 8
+ },
+ "autores_embrapa_novos": 45
+}

@@ -1,12 +1,11 @@
 {
   "publicacoes": {
-    "mes": "2026-11",
+    "mes": "2026-12",
     "ids_redape": [
-      23376,
-      23378
+      24310
     ],
-    "arquivo": "dados/redape/2026-11/publicacoes-da-embrapa-2026-11.csv",
-    "linhas": 185198,
-    "coletado_em": "2026-11-26T14:44:22"
+    "arquivo": "dados/redape/2026-12/publicacoes-da-embrapa-2026-12.csv",
+    "linhas": 186344,
+    "coletado_em": "2026-12-05T18:00:16"
   }
 }
