@@ -15,16 +15,17 @@
   --arabica:#a3361f; --canephora:#2f7d4a; --gold:#c08a2a; --soft:#ece9e3;
   --risk1:#b42318; --risk2:#2f9e4f; --risk3:#d9944a; --risk4:#8e2a6b;
   --focus:#c08a2a;
+  --sel:#1f1712; --sel-halo:#ffffff; --sel-bg:rgba(192,138,42,.18);
   --f-display:"Archivo",system-ui,sans-serif; --f-body:"Source Sans 3",system-ui,sans-serif;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#141210; --surface:#1d1a17; --line:#35302b; --ink:#efe9e3; --muted:#ada298;
   --arabica:#e0714f; --canephora:#5fbf7c; --gold:#e0ac4c; --soft:#27231f;
-  --risk1:#e5534b; --risk2:#4cc06c; --risk3:#e6a462; --risk4:#c45a9d; --focus:#e0ac4c; color-scheme:dark}}
+  --risk1:#e5534b; --risk2:#4cc06c; --risk3:#e6a462; --risk4:#c45a9d; --focus:#e0ac4c; --sel:#ffffff; --sel-halo:#000000; --sel-bg:rgba(255,255,255,.14); color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#141210; --surface:#1d1a17; --line:#35302b; --ink:#efe9e3; --muted:#ada298;
   --arabica:#e0714f; --canephora:#5fbf7c; --gold:#e0ac4c; --soft:#27231f;
-  --risk1:#e5534b; --risk2:#4cc06c; --risk3:#e6a462; --risk4:#c45a9d; --focus:#e0ac4c; color-scheme:dark}
+  --risk1:#e5534b; --risk2:#4cc06c; --risk3:#e6a462; --risk4:#c45a9d; --focus:#e0ac4c; --sel:#ffffff; --sel-halo:#000000; --sel-bg:rgba(255,255,255,.14); color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16.5px;line-height:1.55}
@@ -119,6 +120,10 @@ svg .axis{stroke:var(--line)}
 .bar .trk i{display:block;height:100%}
 .bar .val{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.85rem;min-width:4.5em;text-align:right}
 .bar.clk{cursor:pointer} .bar.clk:hover .lab{text-decoration:underline}
+.bar.hi{background:var(--sel-bg);box-shadow:-6px 0 0 var(--sel-bg),6px 0 0 var(--sel-bg),inset 3px 0 0 var(--sel);border-radius:4px;padding-left:8px;font-weight:700}
+.bar.hi .lab,.bar.hi .val{color:var(--ink)}
+tr.hi td{background:var(--sel-bg);font-weight:700}
+tr.hi td:first-child{box-shadow:inset 3px 0 0 var(--sel)}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.9rem}
 th,td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
 th:first-child,td:first-child{text-align:left}
@@ -555,7 +560,7 @@ function bars(el,items,{fmt=v=>nf(v),max=null,click=null}={}){
   if(!items.length){el.innerHTML='<p class="note">Sem dados para este recorte.</p>';return;}
   const M=max??Math.max(...items.map(i=>i.parts?i.parts.reduce((s,p)=>s+p.v,0):i.v),1);
   el.innerHTML=items.map((it,k)=>{const parts=it.parts||[{v:it.v,c:it.c||'var(--arabica)'}];const tot=parts.reduce((s,p)=>s+p.v,0);
-    return `<div class="bar${click?' clk':''}" data-k="${k}"${it.hi?' style="font-weight:700"':''}><span class="lab" title="${esc(it.l)}">${esc(it.l)}</span><span class="trk">${parts.map(p=>`<i style="width:${p.v/M*100}%;background:${p.c}"></i>`).join('')}</span><span class="val">${esc(it.t??fmt(tot))}</span></div>`;}).join('');
+    return `<div class="bar${click?' clk':''}${it.hi?' hi':''}" data-k="${k}"><span class="lab" title="${esc(it.l)}">${esc(it.l)}</span><span class="trk">${parts.map(p=>`<i style="width:${p.v/M*100}%;background:${p.c}"></i>`).join('')}</span><span class="val">${esc(it.t??fmt(tot))}</span></div>`;}).join('');
   el.querySelectorAll('.bar').forEach(b=>{const it=items[+b.dataset.k];if(it.tip){b.onmousemove=e=>showTip(e,it.tip);b.onmouseleave=hideTip;}if(click)b.onclick=()=>{hideTip();click(it);};});
 }
 
@@ -575,7 +580,7 @@ function hero(){
   MUN.filter(m=>m.p).map(m=>({m,a:munV(m,Y1,'Arábica','prod'),c:munV(m,Y1,'Canephora','prod')})).filter(o=>o.a+o.c>0).sort((x,y)=>(y.a+y.c)-(x.a+x.c)).forEach(o=>{
     const on=inT(o.m);if(on)n++;const [x,y]=P.p(o.m.lo,o.m.la),r=Math.max(.9,Math.sqrt(sacas(o.a+o.c))/95*zoom);
     s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(2)}" fill="${o.a>=o.c?'#e0714f':'#5fbf7c'}" fill-opacity="${on?.6:.12}"/>`;});
-  if(terr.mun){const [x,y]=P.p(terr.mun.lo,terr.mun.la);s+=`<circle cx="${x}" cy="${y}" r="9" fill="none" stroke="#e0ac4c" stroke-width="2"/>`;}
+  if(terr.mun){const [x,y]=P.p(terr.mun.lo,terr.mun.la);s+=selMark(x,y,10,'#ffffff','#000000');}
   el.innerHTML=s+'</svg>';$('#h-munis').textContent=terr.mun?'':`${nf(n)} municípios produtores em ${Y1}`;
 }
 function safra(){
@@ -597,13 +602,16 @@ function safra(){
 }
 
 /* ---------- território ---------- */
+function selMark(x,y,r,cor='var(--sel)',halo='var(--sel-halo)',lab='',W=0){x=+x;y=+y;const X=x.toFixed(1),Y=y.toFixed(1),esq=W&&x>W*.62;
+  const t=lab?`<text x="${(esq?x-r-6:x+r+6).toFixed(1)}" y="${(y+4).toFixed(1)}" text-anchor="${esq?'end':'start'}" style="fill:${cor};stroke:${halo};stroke-width:4px;stroke-opacity:.85;paint-order:stroke;font-weight:700;font-size:13px">${esc(lab)}</text>`:'';
+  return `<g pointer-events="none"><circle cx="${X}" cy="${Y}" r="${r}" fill="none" stroke="${halo}" stroke-width="6" stroke-opacity=".85"/><circle cx="${X}" cy="${Y}" r="${r}" fill="none" stroke="${cor}" stroke-width="2.5"/><circle cx="${X}" cy="${Y}" r="2.2" fill="${cor}"/>${t}</g>`;}
 function mapa(){
   const el=$('#c-map'),W=Math.max(280,el.clientWidth),P=proj(W,scopeBox()),ps=paths(P),u=UNIT[st.ind],lv=tLevel(),sco=scopeUF();
   let s=`<svg viewBox="0 0 ${W} ${P.H}" width="100%" role="img" aria-label="Mapa">`;
   if(st.mode==='uf'){
     const vals=UF.map(n=>metricUF(n,st.tipo,st.ind)),pos=vals.filter(v=>v>0),hi=Math.max(...pos,1),lo=st.ind==='yield'?Math.min(...pos):0;
     ps.forEach((d,i)=>{const on=lv==='br'||sco.includes(SIG[UF[i]]);s+=`<path d="${d}" data-i="${i}" fill="${vals[i]>0?ramp(st.ind==='yield'?(vals[i]-lo)/(hi-lo||1)*.9+.1:Math.sqrt(vals[i]/hi)*.92+.08):'var(--bg)'}" fill-opacity="${on?1:.3}" stroke="${on&&lv!=='br'?'var(--ink)':'var(--surface)'}" stroke-width="${on&&lv!=='br'?1:.7}" style="cursor:pointer"/>`;});
-    if(terr.mun){const [x,y]=P.p(terr.mun.lo,terr.mun.la);s+=`<circle cx="${x}" cy="${y}" r="7" fill="none" stroke="var(--gold)" stroke-width="2.5"/>`;}
+    if(terr.mun){const [x,y]=P.p(terr.mun.lo,terr.mun.la);s+=selMark(x,y,9,undefined,undefined,terr.mun.n,W);}
     el.innerHTML=s+'</svg>';
     el.querySelectorAll('path').forEach(p=>{const i=+p.dataset.i;p.onmousemove=e=>showTip(e,`<b>${UF[i]}</b><br>${vals[i]>0?u.f(vals[i]):'sem produção'}`);p.onmouseleave=hideTip;p.onclick=()=>{hideTip();setTerr({uf:SIG[UF[i]]});};});
     $('#map-leg').innerHTML=`<span>${st.ind==='yield'?u.f(lo):'0'}</span><span style="display:inline-block;width:120px;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--soft),var(--arabica))"></span><span>${u.f(hi)}</span><span>· clique num estado para filtrar</span>`;
@@ -614,9 +622,10 @@ function mapa(){
       ['Arábica','Canephora'].forEach(t=>{if(st.tipo!=='Total'&&st.tipo!==t)return;const v=metricM(m,t,ind);if(v>0)pts.push({m,v,t});});});
     pts.sort((x,y)=>y.v-x.v);const hi=Math.max(...pts.map(p=>p.v),1),lo=ind==='yield'?0:0,zoom=lv==='br'?1:1.6,rmax=Math.max(8,W/42)*zoom;
     pts.forEach((o,k)=>{const [x,y]=P.p(o.m.lo,o.m.la),r=ind==='yield'?3+Math.min(1,o.v/80)*5:Math.max(1.2,Math.sqrt(o.v/hi)*rmax);
-      s+=`<circle data-k="${k}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(2)}" fill="${o.t==='Arábica'?'var(--arabica)':'var(--canephora)'}" fill-opacity="${terr.mun&&o.m!==terr.mun?.25:.55}" stroke="${o.m===terr.mun?'var(--gold)':'var(--surface)'}" stroke-width="${o.m===terr.mun?2.5:.3}" style="cursor:pointer"/>`;});
+      s+=`<circle data-k="${k}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(2)}" fill="${o.t==='Arábica'?'var(--arabica)':'var(--canephora)'}" fill-opacity="${terr.mun&&o.m!==terr.mun?.25:.55}" stroke="var(--surface)" stroke-width=".3" style="cursor:pointer"/>`;});
+    if(terr.mun){const sp=pts.filter(o=>o.m===terr.mun);if(sp.length){const [x,y]=P.p(terr.mun.lo,terr.mun.la);s+=selMark(x,y,Math.max(...sp.map(o=>ind==='yield'?3+Math.min(1,o.v/80)*5:Math.max(1.2,Math.sqrt(o.v/hi)*rmax)))+5,undefined,undefined,terr.mun.n,W);}}
     el.innerHTML=s+'</svg>';
-    el.querySelectorAll('circle').forEach(c=>{const o=pts[+c.dataset.k];c.onmousemove=e=>showTip(e,`<b>${esc(o.m.lab)}</b><br>${o.t}: ${u.f(o.v)}`);c.onmouseleave=hideTip;c.onclick=()=>{hideTip();setTerr({mun:o.m});};});
+    el.querySelectorAll('circle[data-k]').forEach(c=>{const o=pts[+c.dataset.k];c.onmousemove=e=>showTip(e,`<b>${esc(o.m.lab)}</b><br>${o.t}: ${u.f(o.v)}`);c.onmouseleave=hideTip;c.onclick=()=>{hideTip();setTerr({mun:o.m});};});
     $('#map-leg').innerHTML=`<span><i class="dot" style="background:var(--arabica)"></i>Arábica</span><span><i class="dot" style="background:var(--canephora)"></i>Canephora</span><span>${ind==='yield'?'Tamanho: produtividade':'Tamanho: '+({prod:'quantidade',valor:'valor',area:'área colhida'})[ind]} ${per()} · ${nf(new Set(pts.map(p=>p.m)).size)} municípios · clique para filtrar</span>`;
   }
 }
@@ -689,15 +698,15 @@ function estab(){
   for(let e=Y0l;e<=Y1l;e++)s+=`<line class="axis" x1="${m.l}" x2="${W-m.r}" y1="${ys(10**e)}" y2="${ys(10**e)}"/><text x="${m.l-6}" y="${ys(10**e)+4}" text-anchor="end">${lab(10**e)}</text>`;
   s+=`<text x="${(W+m.l)/2}" y="${H-2}" text-anchor="middle">estabelecimentos</text><text transform="translate(11 ${(H-m.b)/2}) rotate(-90)" text-anchor="middle">toneladas (2017)</text>`;
   const big3=pts.slice().sort((a,b)=>b.tot-a.tot).slice(0,6);
-  pts.forEach((p,k)=>{const sel=p.m&&p.m===terr.mun;s+=`<circle data-k="${k}" cx="${xs(p.tot)}" cy="${ys(p.prod17)}" r="${sel?8:byMun?4:6}" fill="${p.cn>p.ar?'var(--canephora)':'var(--arabica)'}" fill-opacity="${sel?1:.7}" stroke="${sel?'var(--gold)':'none'}" stroke-width="2.5" style="cursor:pointer"/>`;
+  pts.forEach((p,k)=>{const sel=p.m&&p.m===terr.mun;s+=`<circle data-k="${k}" cx="${xs(p.tot)}" cy="${ys(p.prod17)}" r="${sel?8:byMun?4:6}" fill="${p.cn>p.ar?'var(--canephora)':'var(--arabica)'}" fill-opacity="${sel?1:.7}" stroke="none" style="cursor:pointer"/>`+(sel?selMark(xs(p.tot),ys(p.prod17),12):'');
     if(!byMun&&big3.includes(p)||sel)s+=`<text x="${xs(p.tot)+9}" y="${ys(p.prod17)+4}" style="fill:var(--ink)">${esc(p.s||p.l)}</text>`;});
   el.innerHTML=s+'</svg>';
-  el.querySelectorAll('circle').forEach(c=>{const p=pts[+c.dataset.k];c.onmousemove=e=>showTip(e,`<b>${esc(p.l)}</b><br>${nf(p.tot)} estabelecimentos<br>${nf(p.prod17)} t em ${YP}`);c.onmouseleave=hideTip;c.onclick=()=>{hideTip();pick(p);};});}
+  el.querySelectorAll('circle[data-k]').forEach(c=>{const p=pts[+c.dataset.k];c.onmousemove=e=>showTip(e,`<b>${esc(p.l)}</b><br>${nf(p.tot)} estabelecimentos<br>${nf(p.prod17)} t em ${YP}`);c.onmouseleave=hideTip;c.onclick=()=>{hideTip();pick(p);};});}
   const tm=MUN.filter(m=>inT(m,lv==='mun'?{uf:terr.uf}:terr)&&m.e&&eSp(m.e)[4]>0).sort((a,b)=>eSp(b.e)[4]-eSp(a.e)[4]).slice(0,12);
   $('#estmun-n').textContent=`${st.tipo==='Total'?'Arábica e canephora':st.tipo} · ${lv==='mun'?NAME[terr.uf]:L}`;
   bars($('#c-estmun'),tm.map(m=>({l:m.lab,m,hi:m===terr.mun,parts:[{v:eSp(m.e)[0],c:'var(--arabica)'},{v:eSp(m.e)[1],c:'var(--canephora)'}],t:nf(eSp(m.e)[4]),tip:`<b>${esc(m.lab)}</b><br>Arábica ${nf(m.e[0])}<br>Canephora ${nf(m.e[1])}<br>Familiar ${nf(m.e[2])}`})),{click:it=>setTerr({mun:it.m})});
   $('#est-h2').textContent=byMun?`Estabelecimentos e produção nos municípios ${deN({uf:terr.uf})}`:'Estabelecimentos e produção por estado';
-  $('#t-est').innerHTML=`<thead><tr><th>${byMun?'Município':'Estado'}</th><th>Arábica</th><th>Canephora</th><th>Familiar</th><th>Produção ${YP} (t)</th></tr></thead><tbody>`+units.slice(0,byMun?60:30).map(u=>`<tr${u.m&&u.m===terr.mun?' style="font-weight:700"':''}><td>${esc(u.l)}</td><td>${nf(u.ar)}</td><td>${nf(u.cn)}</td><td>${nf(u.fam/u.tot*100,0)}%</td><td>${nf(u.prod17)}</td></tr>`).join('')+'</tbody>'+(byMun&&units.length>60?`<caption class="src" style="caption-side:bottom;text-align:left">Mostrando os 60 municípios com mais estabelecimentos de ${units.length}.</caption>`:'');
+  $('#t-est').innerHTML=`<thead><tr><th>${byMun?'Município':'Estado'}</th><th>Arábica</th><th>Canephora</th><th>Familiar</th><th>Produção ${YP} (t)</th></tr></thead><tbody>`+units.slice(0,byMun?60:30).map(u=>`<tr${u.m&&u.m===terr.mun?' class="hi"':''}><td>${esc(u.l)}</td><td>${nf(u.ar)}</td><td>${nf(u.cn)}</td><td>${nf(u.fam/u.tot*100,0)}%</td><td>${nf(u.prod17)}</td></tr>`).join('')+'</tbody>'+(byMun&&units.length>60?`<caption class="src" style="caption-side:bottom;text-align:left">Mostrando os 60 municípios com mais estabelecimentos de ${units.length}.</caption>`:'');
 }
 setSeg('est-mode',()=>{},estab);
 
@@ -806,11 +815,11 @@ function zmapa(all){
   let s=`<svg viewBox="0 0 ${Wd} ${P.H}" width="100%" role="img" aria-label="Mapa do ZARC por município">`;
   ps.forEach((d,i)=>{const on=lv==='br'||sco.includes(SIG[UF[i]]);s+=`<path d="${d}" fill="var(--soft)" fill-opacity="${on?1:.35}" stroke="var(--surface)" stroke-width=".8"/>`;});
   const pts=[...agg.entries()].map(([i,a])=>({i,m:M[i],p:a[1]?a[0]/a[1]:0}));pts.sort((a,b)=>a.p-b.p);
-  const selK=terr.mun?norm(terr.mun.n)+'|'+terr.mun.uf:'';
-  pts.forEach(o=>{const [x,y]=P.p(o.m[3],o.m[2]);const hi=o.m.k===selK;s+=`<circle data-i="${o.i}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${hi?r*2.2:r}" fill="color-mix(in oklab, var(--risk2) ${Math.round(o.p*100)}%, var(--risk1))" fill-opacity=".85"${hi?' stroke="var(--gold)" stroke-width="2.5"':''}/>`;});
+  const selK=terr.mun?norm(terr.mun.n)+'|'+terr.mun.uf:'';let zMark='';
+  pts.forEach(o=>{const [x,y]=P.p(o.m[3],o.m[2]);const hi=o.m.k===selK;s+=`<circle data-i="${o.i}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${hi?r*2.2:r}" fill="color-mix(in oklab, var(--risk2) ${Math.round(o.p*100)}%, var(--risk1))" fill-opacity=".85"/>`;if(hi)zMark=selMark(x,y,r*2.2+5,undefined,undefined,terr.mun.n,Wd);});s+=zMark;
   el.innerHTML=s+'</svg>';
   const byI=new Map(pts.map(o=>[o.i,o]));
-  el.querySelectorAll('circle').forEach(c=>{const o=byI.get(+c.dataset.i),mm=MUN.find(x=>x.k===norm(o.m[0])&&x.uf===o.m[1]);
+  el.querySelectorAll('circle[data-i]').forEach(c=>{const o=byI.get(+c.dataset.i),mm=MUN.find(x=>x.k===norm(o.m[0])&&x.uf===o.m[1]);
     c.onmousemove=e=>showTip(e,`<b>${esc(o.m[0])} (${o.m[1]})</b><br>${nf(o.p*100,1)}% das semanas com baixo risco${mm?'<br>Clique para filtrar a página':''}`);c.onmouseleave=hideTip;
     if(mm)c.onclick=()=>{hideTip();setTerr({mun:mm});};});
   const semC=M.filter(m=>m[2]==null).length;
