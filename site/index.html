@@ -75,6 +75,11 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .tbanner b{color:var(--ink)}
 @media (max-width:700px){.nav{position:static}.fbar{flex-direction:column}.flt{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}.flt label{flex-direction:column;align-items:stretch;gap:3px;min-width:0}.flt select,.flt input{width:100%;min-width:0}.flt label[for=f-mun]{grid-column:1/-1}.flt .clr{grid-column:1/-1;justify-self:start}}
 select{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:5px 8px;font-size:.92rem}
+/* ---------- assinatura Embrapa (versão negativa sobre o fundo escuro; colorida no rodapé) ---------- */
+.brandlink{display:inline-flex;align-items:center;gap:12px}
+.brandlink img{height:30px;width:auto;display:block}
+.brandlink .fio{width:1px;align-self:stretch;background:var(--roast-muted);opacity:.6;margin-block:2px}
+@media (max-width:560px){.brandlink img{height:24px}.brandlink{gap:9px}}
 /* ---------- capítulos ---------- */
 section.ch{padding-block:40px 8px}
 .chhead{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:8px 40px;align-items:end;margin-bottom:24px}
@@ -185,7 +190,7 @@ footer .wrap{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:2
 </style>
 
 <nav class="nav" aria-label="Páginas do painel"><div class="wrap">
-  <a class="brandlink" href="#visao">Café em Números</a>
+  <a class="brandlink" href="#visao" aria-label="Embrapa · Café em Números"><img src="marca/embrapa-branco.png" alt="Embrapa" width="71" height="30"><i class="fio" aria-hidden="true"></i><span>Café em Números</span></a>
   <div class="chap" id="chap"><a href="#visao">Visão geral</a><a href="#territorio">Território</a><a href="#estabelecimentos">Estabelecimentos</a><a href="#produtores">Produtores</a><a href="#clima">Clima (ZARC)</a><a href="#pesquisa">Café na Embrapa</a></div>
 </div>
 <div class="wrap fbar">
@@ -204,7 +209,7 @@ footer .wrap{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:2
 
 <div class="hero" data-page="visao"><div class="wrap">
   <div>
-    <div class="brand" id="h-brand">Café em Números · Brasil</div>
+    <div class="brand" id="h-brand">Produção de café · Brasil</div>
     <h1 id="h-num">– <small id="h-sub">milhões de sacas</small></h1>
     <p class="lead" id="h-lead">Carregando os dados…</p>
     <form class="askbox" id="hero-ask"><input id="hero-q" type="text" placeholder="Pergunte aos dados. Ex.: quanto Rondônia produziu em 2025?" autocomplete="off" aria-label="Pergunta para o assistente"><button type="submit">Perguntar</button></form>
@@ -406,6 +411,7 @@ footer .wrap{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:2
 </main>
 
 <footer><div class="wrap">
+  <div><b>Painel desenvolvido pela Embrapa Café e pela Embrapa Territorial.</b></div>
   <div><b>Fontes:</b> IBGE/SIDRA (PAM, Tabela 5457; Censo Agropecuário 2017, Tabelas 6955 e 6768); MAPA/ZARC; Embrapa (Redape e base de autores).</div>
   <div>Página própria do painel Café em Números. Fontes: IBGE (PAM, tabela 5457, e Censo Agropecuário 2017), Embrapa (Redape) e ZARC/MAPA, calculado nas mesmas tabelas do painel oficial. De 2014 a 2024 a PAM tem os mesmos valores do painel oficial; 2025 é o ano novo. Atualização automática todo dia 5.</div>
   <div id="f-upd"></div>
@@ -556,7 +562,7 @@ function bars(el,items,{fmt=v=>nf(v),max=null,click=null}={}){
 /* ---------- visão geral ---------- */
 function hero(){
   const t=YEARS.map(y=>pamT(y,'Total','prod')), last=t.at(-1), prev=t.at(-2), L=tLabel();
-  $('#h-brand').textContent='Café em Números · '+L;
+  $('#h-brand').textContent='Produção de café · '+L;
   if(!last){$('#h-num').innerHTML=`0 <small>sacas de café registradas ${emN(terr)} em ${Y1}</small>`;$('#h-lead').innerHTML=`A PAM não registra produção de café neste recorte em ${Y1}.${terr.mun&&terr.mun.e?` O Censo 2017 encontrou ${nf(terr.mun.e[4])} estabelecimentos com café.`:''}`;}
   else{const rank=[...t].sort((a,b)=>b-a).indexOf(last)+1,mi=sacas(last)>=1e6;
   $('#h-num').innerHTML=`${mi?nf(sacas(last)/1e6,1):nf(sacas(last))} <small>${mi?'milhões de sacas':'sacas'} de café colhidas ${emN(terr)} em ${Y1}</small>`;
