@@ -151,3 +151,64 @@ def main():
 
 if __name__ == '__main__':
     main()
+
+
+# ---------------------------------------------------------------- versão "só rótulos"
+def corrigida():
+    """Mesmas colunas e nomes das tabelas oficiais, com os valores corrigidos NAS colunas que o Looker já usa.
+
+    O Looker não precisa trocar campo, filtro nem fórmula: só os títulos dos cartões. Os valores antigos ficam
+    em colunas <nome>_antigo (nada se perde) e as colunas novas da _v2 seguem no fim.
+    Municípios sem café passam a ter 0 em quem dirige (antes tinham todos os estabelecimentos agropecuários).
+    """
+    v = pd.read_csv(S / 'cafe_socio_prod_municipio_v2.csv.gz', dtype={'uf': 'string', 'municipio': 'string', 'regiao': 'string'})
+    mun = v.uf.notna()
+    troca = {'estabelecimentos_cafe_total': 'estab_cafe_todos', 'estabelecimentos_arabica': 'estab_arabica_todos',
+             'estabelecimentos_conilon': 'estab_conilon_todos', 'mulheres': 'dirig_mulheres_est',
+             'homens': 'dirig_homens_est', 'total_genero': 'estab_cafe_todos', 'total_idade': 'estab_cafe_todos',
+             **{c: f'dirig_{c}_est' for c in COL_IDADE.values()}}
+    calc = ['pct_estab_arabica', 'pct_estab_conilon', 'pct_mulheres', 'pct_homens', 'pct_menor_35', 'pct_65_mais',
+            'indice_envelhecimento', 'producao_por_estabelecimento', 'valor_por_estabelecimento_mil_reais']
+    for c in list(troca) + calc:
+        if c not in v.columns or f'{c}_antigo' in v.columns:
+            continue
+        v[f'{c}_antigo'] = v[c]
+    for c, n in troca.items():
+        v.loc[mun, c] = v.loc[mun, n].fillna(0)
+    t = v.estabelecimentos_cafe_total
+    dv = lambda a, b: (a / b).where(b > 0)
+    v.loc[mun, 'pct_estab_arabica'] = dv(v.estabelecimentos_arabica, t).fillna(0)
+    v.loc[mun, 'pct_estab_conilon'] = dv(v.estabelecimentos_conilon, t).fillna(0)
+    v.loc[mun, 'pct_mulheres'] = dv(v.mulheres, t)
+    v.loc[mun, 'pct_homens'] = dv(v.homens, t)
+    v.loc[mun, 'pct_menor_35'] = dv(v.menor_25 + v.idade_25_35, t)
+    v.loc[mun, 'pct_65_mais'] = dv(v.idade_65_75 + v.idade_75_mais, t)
+    v.loc[mun, 'indice_envelhecimento'] = dv(v.idade_65_75 + v.idade_75_mais, v.menor_25)
+    v.loc[mun, 'producao_por_estabelecimento'] = dv(v.quantidade_produzida_t, t)
+    v.loc[mun, 'valor_por_estabelecimento_mil_reais'] = dv(v.valor_producao_mil_reais, t)
+    v.to_csv(S / 'cafe_socio_prod_municipio_corrigida.csv.gz', index=False)
+
+    l = pd.read_csv(S / 'cafe_idade_genero_long_v2.csv.gz', dtype={'uf': 'string', 'municipio': 'string', 'regiao': 'string',
+                                                                    'faixa_etaria': 'string', 'sexo': 'string'})
+    e = v[mun].set_index('cod_mun')[['estabelecimentos_arabica', 'estabelecimentos_conilon']]
+    m = l.uf.notna()
+    for c in ['valor', 'estabelecimentos_cafe_total', 'estabelecimentos_arabica', 'estabelecimentos_conilon']:
+        l[f'{c}_antigo'] = l[c]
+    l.loc[m, 'valor'] = l.loc[m, 'dirigentes_est'].fillna(0)
+    l.loc[m, 'estabelecimentos_cafe_total'] = l.loc[m, 'estab_cafe_todos'].fillna(0)
+    l.loc[m, 'estabelecimentos_arabica'] = l.loc[m, 'cod_mun'].map(e.estabelecimentos_arabica).fillna(0)
+    l.loc[m, 'estabelecimentos_conilon'] = l.loc[m, 'cod_mun'].map(e.estabelecimentos_conilon).fillna(0)
+    l.to_csv(S / 'cafe_idade_genero_long_corrigida.csv.gz', index=False)
+
+    b = v[mun]
+    print('corrigida socio:', len(v), 'linhas;', int(b.estabelecimentos_cafe_total.sum()), 'estab.;', int(b.mulheres.sum()), 'mulheres;',
+          int(b.homens.sum()), 'homens; filtro antigo pega', int(((b.pct_estab_arabica > 0) | (b.pct_estab_conilon > 0)).sum()), 'municípios;',
+          'índice', round((b.idade_65_75.sum() + b.idade_75_mais.sum()) / b.menor_25.sum(), 1))
+    print('corrigida long:', len(l), 'linhas; valor', l.groupby('sexo').valor.sum().round().to_dict())
+    assert int(b.estabelecimentos_cafe_total.sum()) == 307795 and int(b.mulheres.sum()) == 42162
+
+
+if __name__ == '__main__':
+    import sys
+    if 'corrigida' in sys.argv:
+        corrigida()
