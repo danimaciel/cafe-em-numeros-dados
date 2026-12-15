@@ -1,12 +1,15 @@
 name: Baixar tabelas da aba Produtores (só leitura)
 
 # Copia do BigQuery as duas tabelas que a aba Produtores do Looker usa, para montar
-# versões com colunas novas. Só lê; não grava nada no BigQuery nem no repositório.
+# versões com colunas novas. Só lê o BigQuery; grava a cópia em dados/looker_produtores/atual/ nesta branch.
 on:
   workflow_dispatch:
   push:
     paths:
       - .github/workflows/baixar_tabelas_produtores.yml
+
+permissions:
+  contents: write
 
 jobs:
   baixar:
@@ -38,8 +41,11 @@ jobs:
                       f.write(f"  {s.name} {s.field_type}\n")
           P
           cat saida/esquemas.txt
-      - uses: actions/upload-artifact@v4
-        with:
-          name: tabelas_produtores
-          path: saida/
-          retention-days: 7
+      - name: Gravar cópia na branch
+        run: |
+          mkdir -p dados/looker_produtores/atual
+          cp saida/* dados/looker_produtores/atual/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git add dados/looker_produtores/atual
+          git diff --cached --quiet && echo "sem mudança" || (git commit -m "Cópia das tabelas da aba Produtores (BigQuery, só leitura)" && git push)
