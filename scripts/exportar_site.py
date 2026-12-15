@@ -14,6 +14,9 @@ Entradas fixas (não mudam até o próximo Censo ou nova portaria do ZARC):
   dados/site_fixos/censo2017_6883_cafe_atividade_principal.csv  Censo Agro 2017, Tabela 6883: estabelecimentos com
                                                         café como atividade principal (grupo "Cultivo de café"), por sexo de quem dirige
   (sai de scripts/coletar_censo_cafe.py, que também guarda a 6768 só de lavouras permanentes, para comparação)
+  dados/site_fixos/censo2017_6955_menos50pes.csv        Tabela 6955: estabelecimentos com menos de 50 pés de café
+  dados/site_fixos/atlas_populacao_ocupada_cafe_municipio.csv  pessoas ocupadas por sexo nos estabelecimentos com café,
+                                                        copiado do Atlas de Mulheres do Café (08_populacao_ocupada)
   dados/site_fixos/zarc.json                            ZARC (valores aproximados até haver a tabela do MAPA)
   dados/site_fixos/solucoes_tecnologicas_cafe.csv       soluções tecnológicas da Embrapa sobre café
 Saídas:
@@ -128,31 +131,50 @@ def censo(M, fixos):
                          int(r.estabelecimentos_nao_familiar), int(r.estabelecimentos_cafe_total)]
             if hasattr(r, 'estabelecimentos_familiar_arabica'):  # familiar por espécie (filtro de espécie da página)
                 M[k]['e'] += [int(r.estabelecimentos_familiar_arabica), int(r.estabelecimentos_familiar_conilon)]
+    arq = fixos / 'censo2017_6955_menos50pes.csv'  # estabelecimentos com menos de 50 pés (6955, variável 10081)
+    if arq.exists():
+        for r in pd.read_csv(arq).itertuples():
+            k = C2K.get(int(r.cod_mun))
+            if k and (r.estab_arabica_menos50 or r.estab_canephora_menos50):
+                M[k]['q'] = [int(r.estab_arabica_menos50), int(r.estab_canephora_menos50)]
     s = pd.read_csv(fixos / 'censo2017_6768_produtores.csv.gz')
     for cod, g in s.groupby('cod_mun'):
         k = C2K.get(int(cod))
-        if not k or 'e' not in M[k]:
+        if not k or ('e' not in M[k] and 'q' not in M[k]):
             continue  # só municípios com estabelecimentos de café, como no painel
         g = g.set_index('classe_idade')
         if 'Total' not in g.index:
             continue
         T = g.loc['Total']
-        ee = M[k]['e']
+        ee = M[k].get('e', [0, 0])
+        qq = M[k].get('q', [0, 0])
         pm = T.Mulheres / T.Total if T.Total else 0
         M[k]['s'] = dict(t=int(T.Total), h=int(T.Homens), m=int(T.Mulheres),
                          a=[[int(g.loc[a].Homens), int(g.loc[a].Mulheres)] if a in g.index else [0, 0] for a in IDADES],
-                         wa=int(math.floor(pm * ee[0] + 0.5)), wc=int(math.floor(pm * ee[1] + 0.5)))  # .5 para cima, como no Looker
+                         wa=int(math.floor(pm * ee[0] + 0.5)), wc=int(math.floor(pm * ee[1] + 0.5)),  # .5 para cima, como no Looker
+                         qa=int(math.floor(pm * qq[0] + 0.5)), qc=int(math.floor(pm * qq[1] + 0.5)))  # menos de 50 pés
+    # Pessoas ocupadas (dirigentes ou não) nos estabelecimentos com café: estimativa do Atlas de Mulheres do Café
+    # (08_populacao_ocupada/populacao_ocupada_cafe.R), recorte 2b teto. Mesmo arquivo nos dois produtos.
+    arq = fixos / 'atlas_populacao_ocupada_cafe_municipio.csv'
+    po_br = None
+    if arq.exists():
+        a = pd.read_csv(arq)
+        for r in a.itertuples():
+            k = C2K.get(int(r.cod_mun))
+            if k:
+                M[k]['po'] = [round(float(r.h_todos_teto), 2), round(float(r.m_todos_teto), 2)]  # arredonda só na soma, como o Atlas
+        po_br = [int(round(a.h_todos_teto.sum())), int(round(a.m_todos_teto.sum()))]
     # Tabela 6883: estabelecimentos com café como ATIVIDADE PRINCIPAL, por sexo de quem dirige (dado observado).
     # Cobre só parte dos estabelecimentos com café (1% em RO, 26% no ES): fica como referência, não como base.
     arq = fixos / 'censo2017_6883_cafe_atividade_principal.csv'
     if not arq.exists():
-        return None
+        return {'po': po_br}
     c = pd.read_csv(arq)
     for r in c.itertuples():
         k = C2K.get(int(r.cod_mun))
         if k:
             M[k]['ap'] = dict(t=int(r.estab_cafe_total), h=int(r.estab_cafe_homens), m=int(r.estab_cafe_mulheres))
-    return dict(t=int(c.estab_cafe_total.sum()), h=int(c.estab_cafe_homens.sum()), m=int(c.estab_cafe_mulheres.sum()))
+    return dict(t=int(c.estab_cafe_total.sum()), h=int(c.estab_cafe_homens.sum()), m=int(c.estab_cafe_mulheres.sum()), po=po_br)
 
 
 # ---------------------------------------------------------------- Embrapa
@@ -253,7 +275,7 @@ def main():
     novo = {'pam_uf.json': pam_uf(d, nomes_uf)}
     sem = pam_municipal(d, M, anos)
     ap_br = censo(M, fixos)
-    out = [v for v in M.values() if 'p' in v or 'e' in v]
+    out = [v for v in M.values() if 'p' in v or 'e' in v or 'q' in v]
     novo['mun.json'] = {
         'anos': anos, 'idades': IDADES_CURTAS,
         'legenda': 'p: PAM por espécie (a=arábica, c=canephora) e indicador (q t, h área colhida ha, l área plantada ha, '
@@ -261,7 +283,9 @@ def main():
                    'Censo 2017; s: Censo 2017 Tabela 6768, estabelecimentos de todas as atividades pelo sexo de quem dirige (t,h,m, a=idade [h,m]), '
                    'wa/wc estabelecimentos de café dirigidos por mulheres (estimativa); ap: Tabela 6883, estabelecimentos com café como '
                    'atividade principal por sexo de quem dirige (t,h,m); ap_br: o mesmo para o Brasil. A página estima sexo e idade '
-                   'dos estabelecimentos com café aplicando o perfil de s (6768) ao total de e (6955) em cada município',
+                   'dos estabelecimentos com café aplicando o perfil de s (6768) ao total de e+q (6955) em cada município; '
+                   'q: [arábica, canephora] estabelecimentos com menos de 50 pés (6955); s.qa/s.qc mulheres estimadas neles; '
+                   'po: [homens, mulheres] pessoas ocupadas (dirigentes ou não) estimadas pelo Atlas de Mulheres do Café',
         'mun': out}
     if ap_br:
         novo['mun.json']['ap_br'] = ap_br  # Brasil da Tabela 6883 (inclui municípios fora do cadastro da página)
