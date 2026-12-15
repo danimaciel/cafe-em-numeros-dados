@@ -91,8 +91,11 @@ def main():
                    dirig_mulheres_est=wa + wc + qa + qc, dirig_homens_est=tot - (wa + wc + qa + qc),
                    dirig_mulheres_arabica_est=wa + qa, dirig_mulheres_conilon_est=wc + qc,
                    pct_dirig_mulheres_est=pm)
+        mh = tot - (wa + wc + qa + qc)
         for fx, col in COL_IDADE.items():
-            lin['dirig_' + col + '_est'] = float(g.Total.get(fx, 0)) * f
+            hh = float(g.Homens.get(fx, 0)) * mh / t.Homens if t is not None and t.Homens else 0
+            mm = float(g.Mulheres.get(fx, 0)) * (wa + wc + qa + qc) / t.Mulheres if t is not None and t.Mulheres else 0
+            lin['dirig_' + col + '_est'] = hh + mm
         if k in po.index:
             lin['ocupadas_mulheres_est'] = round(float(po.m_todos_teto[k]), 2)
             lin['ocupados_homens_est'] = round(float(po.h_todos_teto[k]), 2)
@@ -121,8 +124,14 @@ def main():
     lon['cod_mun'] = [chave.get((u, m)) for u, m in zip(lon.uf, lon.municipio)]
     lon['cod_mun'] = lon.cod_mun.astype('Int64')
     cx = c.melt(id_vars=['cod_mun', 'faixa'], value_vars=['Homens', 'Mulheres'], var_name='sexo', value_name='n6768')
-    cx = cx.join(T.Total.rename('t6768'), on='cod_mun').join(n.estab_cafe_todos, on='cod_mun')
-    cx['dirigentes_est'] = cx.n6768 * cx.estab_cafe_todos / cx.t6768
+    # Por sexo: cada faixa recebe a parte dela no total estimado daquele sexo (dirig_mulheres_est / dirig_homens_est),
+    # para que pizza e barras somem exatamente o que os cartões mostram (42.162 e 265.633).
+    tsx = T[['Homens', 'Mulheres']].stack().rename('t6768')
+    tsx.index.names = ['cod_mun', 'sexo']
+    alvo = n[['dirig_homens_est', 'dirig_mulheres_est']].rename(columns={'dirig_homens_est': 'Homens', 'dirig_mulheres_est': 'Mulheres'}).stack().rename('alvo')
+    alvo.index.names = ['cod_mun', 'sexo']
+    cx = cx.join(tsx, on=['cod_mun', 'sexo']).join(alvo, on=['cod_mun', 'sexo']).join(n.estab_cafe_todos, on='cod_mun')
+    cx['dirigentes_est'] = (cx.n6768 * cx.alvo / cx.t6768).where(cx.t6768 > 0, 0)
     cx = cx.dropna(subset=['estab_cafe_todos'])
     lv2 = lon.merge(cx[['cod_mun', 'faixa', 'sexo', 'dirigentes_est', 'estab_cafe_todos']],
                     left_on=['cod_mun', 'faixa_etaria', 'sexo'], right_on=['cod_mun', 'faixa', 'sexo'], how='left').drop(columns='faixa')
@@ -131,7 +140,7 @@ def main():
         m = mun.set_index('cod_mun')
         reg = soc.dropna(subset=['uf', 'regiao']).drop_duplicates('uf').set_index('uf').regiao
         novos = novos.assign(uf=novos.cod_mun.map(m.sigla_uf), municipio=novos.cod_mun.map(m.nome),
-                             faixa_etaria=novos.faixa).drop(columns=['faixa', 'n6768', 't6768'])
+                             faixa_etaria=novos.faixa).drop(columns=['faixa', 'n6768', 't6768', 'alvo'])
         novos['regiao'] = novos.uf.map(reg)
         lv2 = pd.concat([lv2, novos], ignore_index=True)
     lv2['tem_cafe'] = lv2.estab_cafe_todos.gt(0).astype(int)
@@ -151,3 +160,64 @@ def main():
 
 if __name__ == '__main__':
     main()
+
+
+# ---------------------------------------------------------------- versão "só rótulos"
+def corrigida():
+    """Mesmas colunas e nomes das tabelas oficiais, com os valores corrigidos NAS colunas que o Looker já usa.
+
+    O Looker não precisa trocar campo, filtro nem fórmula: só os títulos dos cartões. Os valores antigos ficam
+    em colunas <nome>_antigo (nada se perde) e as colunas novas da _v2 seguem no fim.
+    Municípios sem café passam a ter 0 em quem dirige (antes tinham todos os estabelecimentos agropecuários).
+    """
+    v = pd.read_csv(S / 'cafe_socio_prod_municipio_v2.csv.gz', dtype={'uf': 'string', 'municipio': 'string', 'regiao': 'string'})
+    mun = v.uf.notna()
+    troca = {'estabelecimentos_cafe_total': 'estab_cafe_todos', 'estabelecimentos_arabica': 'estab_arabica_todos',
+             'estabelecimentos_conilon': 'estab_conilon_todos', 'mulheres': 'dirig_mulheres_est',
+             'homens': 'dirig_homens_est', 'total_genero': 'estab_cafe_todos', 'total_idade': 'estab_cafe_todos',
+             **{c: f'dirig_{c}_est' for c in COL_IDADE.values()}}
+    calc = ['pct_estab_arabica', 'pct_estab_conilon', 'pct_mulheres', 'pct_homens', 'pct_menor_35', 'pct_65_mais',
+            'indice_envelhecimento', 'producao_por_estabelecimento', 'valor_por_estabelecimento_mil_reais']
+    for c in list(troca) + calc:
+        if c not in v.columns or f'{c}_antigo' in v.columns:
+            continue
+        v[f'{c}_antigo'] = v[c]
+    for c, n in troca.items():
+        v.loc[mun, c] = v.loc[mun, n].fillna(0)
+    t = v.estabelecimentos_cafe_total
+    dv = lambda a, b: (a / b).where(b > 0)
+    v.loc[mun, 'pct_estab_arabica'] = dv(v.estabelecimentos_arabica, t).fillna(0)
+    v.loc[mun, 'pct_estab_conilon'] = dv(v.estabelecimentos_conilon, t).fillna(0)
+    v.loc[mun, 'pct_mulheres'] = dv(v.mulheres, t)
+    v.loc[mun, 'pct_homens'] = dv(v.homens, t)
+    v.loc[mun, 'pct_menor_35'] = dv(v.menor_25 + v.idade_25_35, t)
+    v.loc[mun, 'pct_65_mais'] = dv(v.idade_65_75 + v.idade_75_mais, t)
+    v.loc[mun, 'indice_envelhecimento'] = dv(v.idade_65_75 + v.idade_75_mais, v.menor_25)
+    v.loc[mun, 'producao_por_estabelecimento'] = dv(v.quantidade_produzida_t, t)
+    v.loc[mun, 'valor_por_estabelecimento_mil_reais'] = dv(v.valor_producao_mil_reais, t)
+    v.to_csv(S / 'cafe_socio_prod_municipio_corrigida.csv.gz', index=False)
+
+    l = pd.read_csv(S / 'cafe_idade_genero_long_v2.csv.gz', dtype={'uf': 'string', 'municipio': 'string', 'regiao': 'string',
+                                                                    'faixa_etaria': 'string', 'sexo': 'string'})
+    e = v[mun].set_index('cod_mun')[['estabelecimentos_arabica', 'estabelecimentos_conilon']]
+    m = l.uf.notna()
+    for c in ['valor', 'estabelecimentos_cafe_total', 'estabelecimentos_arabica', 'estabelecimentos_conilon']:
+        l[f'{c}_antigo'] = l[c]
+    l.loc[m, 'valor'] = l.loc[m, 'dirigentes_est'].fillna(0)
+    l.loc[m, 'estabelecimentos_cafe_total'] = l.loc[m, 'estab_cafe_todos'].fillna(0)
+    l.loc[m, 'estabelecimentos_arabica'] = l.loc[m, 'cod_mun'].map(e.estabelecimentos_arabica).fillna(0)
+    l.loc[m, 'estabelecimentos_conilon'] = l.loc[m, 'cod_mun'].map(e.estabelecimentos_conilon).fillna(0)
+    l.to_csv(S / 'cafe_idade_genero_long_corrigida.csv.gz', index=False)
+
+    b = v[mun]
+    print('corrigida socio:', len(v), 'linhas;', int(b.estabelecimentos_cafe_total.sum()), 'estab.;', int(b.mulheres.sum()), 'mulheres;',
+          int(b.homens.sum()), 'homens; filtro antigo pega', int(((b.pct_estab_arabica > 0) | (b.pct_estab_conilon > 0)).sum()), 'municípios;',
+          'índice', round((b.idade_65_75.sum() + b.idade_75_mais.sum()) / b.menor_25.sum(), 1))
+    print('corrigida long:', len(l), 'linhas; valor', l.groupby('sexo').valor.sum().round().to_dict())
+    assert int(b.estabelecimentos_cafe_total.sum()) == 307795 and int(b.mulheres.sum()) == 42162
+
+
+if __name__ == '__main__':
+    import sys
+    if 'corrigida' in sys.argv:
+        corrigida()

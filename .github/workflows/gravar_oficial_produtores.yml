@@ -1,0 +1,41 @@
+name: Corrigir as tabelas oficiais da aba Produtores (BigQuery)
+
+# Roda uma vez, pelo botão "Run workflow" (ou quando este arquivo muda na branch de trabalho). 3ª rodada: pizza e barras por idade somam exatamente os cartões.
+# Faz backup, troca ibge_cafe.cafe_socio_prod_municipio e ibge_cafe.cafe_idade_genero_long e confere.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-wso4pt]
+    paths:
+      - .github/workflows/gravar_oficial_produtores.yml
+
+permissions:
+  contents: write
+
+jobs:
+  gravar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GRAVAR_TABELA_REAL: sim
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+      - name: Trocar as tabelas
+        run: |
+          set -o pipefail
+          python scripts/gravar_oficial_produtores.py 2>&1 | tee resultado.txt; echo "saida=$?" >> resultado.txt
+      - name: Registrar o resultado
+        if: always()
+        run: |
+          tail -40 resultado.txt > dados/looker_produtores/resultado_troca_oficial.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git add dados/looker_produtores/resultado_troca_oficial.txt
+          git commit -m "Resultado da troca das tabelas oficiais da aba Produtores" && git push
