@@ -39,7 +39,7 @@ for t in ['cafe_socio_prod_municipio', 'cafe_idade_genero_long']:
     cfg = bigquery.LoadJobConfig(schema=esq, write_disposition='WRITE_TRUNCATE')
     cli.load_table_from_dataframe(d[[c.name for c in esq]], oficial, job_config=cfg, location=LOC).result()
     n = cli.get_table(oficial).num_rows
-    print(oficial, n, 'linhas')
+    print(oficial, n, 'linhas; expira:', cli.get_table(oficial).expires)
     if n != len(d):
         cli.copy_table(bk, oficial, job_config=bigquery.CopyJobConfig(write_disposition='WRITE_TRUNCATE')).result()
         sys.exit(f'{t}: {n} linhas gravadas, esperado {len(d)}. Backup devolvido.')
