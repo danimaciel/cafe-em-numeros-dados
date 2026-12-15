@@ -321,13 +321,13 @@ footer .wrap{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:2
 <section class="ch" id="s-produtores" data-page="produtores"><div class="wrap">
   <div class="chhead">
     <div><div class="eyebrow">4 · Quem são os produtores</div><h2>Gênero, idade e sucessão no campo</h2></div>
-    <p>Pessoas que dirigem estabelecimentos agropecuários de <b>todas as atividades</b> (não só café) nos municípios que têm estabelecimentos com café, segundo o <b>Censo Agropecuário 2017</b> (Tabela 6768). Os estabelecimentos de café dirigidos por mulheres são uma <b>estimativa</b>: a proporção de mulheres de cada município (Tabela 6768) aplicada aos estabelecimentos com café (Tabela 6955). Como dado observado de referência, a Tabela 6883 conta os estabelecimentos que têm o café como atividade principal.</p>
+    <p>Quem dirige os <b>estabelecimentos com café</b> do <b>Censo Agropecuário 2017</b> (Tabela 6955). O Censo não cruza café com sexo e idade, então esses números são uma <b>estimativa</b>: em cada município, os estabelecimentos com café recebem o perfil de quem dirige os estabelecimentos agropecuários do município (Tabela 6768).</p>
   </div>
-  <div class="stats" id="soc-stats"></div>
+  <div class="stats" id="soc-stats" style="margin-bottom:6px"></div><p class="src" id="soc-note" style="margin:0 0 18px"></p>
   <div class="grid g64">
-    <div class="card"><h3>Pirâmide etária dos produtores</h3><p class="note" id="pyr-n">Homens à esquerda, mulheres à direita · todas as atividades nos municípios com café</p><div class="chart" id="c-pyr"></div></div>
+    <div class="card"><h3>Pirâmide etária de quem dirige estabelecimentos com café</h3><p class="note" id="pyr-n">Estabelecimentos com café, por sexo e idade de quem dirige (estimativa)</p><div class="chart" id="c-pyr"></div><p class="src">Estimativa: o Censo 2017 não cruza café com sexo e idade. Em cada município, os estabelecimentos com café (Tabela 6955) recebem o perfil de sexo e idade de quem dirige os estabelecimentos agropecuários do município (Tabela 6768).</p></div>
     <div class="card">
-      <h3>Índice de envelhecimento</h3><p class="note">Produtores com 65 anos ou mais para cada produtor com menos de 25 anos · todas as atividades nos municípios com café (Tabela 6768)</p>
+      <h3>Índice de envelhecimento</h3><p class="note">Pessoas com 65 anos ou mais à frente de estabelecimentos com café para cada uma com menos de 25 anos · estimativa (Tabelas 6955 e 6768)</p>
       <div class="big num" id="env-big">–</div>
       <p class="src" style="margin:4px 0 14px">Valores mais altos indicam estrutura mais envelhecida e desafios de sucessão geracional.</p>
       <div class="bars" id="c-env"></div>
@@ -483,8 +483,10 @@ const scopeMun=(T=terr)=>MUN.filter(m=>inT(m,T));
 const scopeUF=(T=terr)=>T.uf?[T.uf]:T.reg?REG[T.reg]:Object.values(SIG);
 function eSp(e){if(!e)return null;const fa=e[5]??0,fc=e[6]??0;return st.tipo==='Arábica'?[e[0],0,fa,e[0]-fa,e[0]]:st.tipo==='Canephora'?[0,e[1],fc,e[1]-fc,e[1]]:e.slice(0,5);}
 function estT(T=terr){const r=[0,0,0,0,0];scopeMun(T).forEach(m=>{const e=eSp(m.e);if(e)e.forEach((v,i)=>r[i]+=v);});return{ar:r[0],cn:r[1],fam:r[2],nfam:r[3],tot:r[4]};}
-function socT(T=terr){const o={t:0,h:0,m:0,wa:0,wc:0,a:mj.idades.map(()=>[0,0]),n:0,apt:0,apm:0};scopeMun(T).forEach(m=>{if(m.ap){o.apt+=m.ap[0];o.apm+=m.ap[1];}const s=m.s;if(!s)return;o.n++;o.t+=s.t;o.h+=s.h;o.m+=s.m;o.wa+=s.wa;o.wc+=s.wc;s.a.forEach((x,i)=>{o.a[i][0]+=x[0];o.a[i][1]+=x[1];});});
-  const old=o.a[5][0]+o.a[5][1]+o.a[6][0]+o.a[6][1],yng=o.a[0][0]+o.a[0][1];o.env=yng?old/yng:null;if(tLevel(T)==='br'&&mj.ap_br){o.apt=mj.ap_br[0];o.apm=mj.ap_br[1];}return o;}
+function socT(T=terr){const o={t:0,h:0,m:0,wa:0,wc:0,a:mj.idades.map(()=>[0,0]),n:0,c:{t:0,h:0,m:0,a:mj.idades.map(()=>[0,0])},apt:0,apm:0};scopeMun(T).forEach(m=>{if(m.ap){o.apt+=m.ap.t;o.apm+=m.ap.m;}const s=m.s;if(!s)return;
+    if(m.e&&s.t){const k=m.e[4]/s.t,c=o.c;c.t+=m.e[4];c.h+=s.h*k;c.m+=s.m*k;s.a.forEach((x,i)=>{c.a[i][0]+=x[0]*k;c.a[i][1]+=x[1]*k;});}o.n++;o.t+=s.t;o.h+=s.h;o.m+=s.m;o.wa+=s.wa;o.wc+=s.wc;s.a.forEach((x,i)=>{o.a[i][0]+=x[0];o.a[i][1]+=x[1];});});
+  const old=o.a[5][0]+o.a[5][1]+o.a[6][0]+o.a[6][1],yng=o.a[0][0]+o.a[0][1];o.env=yng?old/yng:null;if(tLevel(T)==='br'&&mj.ap_br){o.apt=mj.ap_br.t;o.apm=mj.ap_br.m;}
+  const c=o.c,co=c.a[5][0]+c.a[5][1]+c.a[6][0]+c.a[6][1],cy=c.a[0][0]+c.a[0][1];c.env=cy>=.5?co/cy:null;c.mw=o.wa+o.wc;return o;}
 const UNIT={prod:{f:v=>sc(v)},valor:{f:v=>'R$ '+big(v*1000)},area:{f:v=>nf(v)+' ha'},yield:{f:v=>nf(v,1)+' sc/ha'}};
 const per=()=>st.ano==='all'?`de ${Y0} a ${Y1}`:`em ${st.ano}`;
 const tipoTxt=()=>st.tipo==='Total'?'arábica e canephora':st.tipo.toLowerCase();
@@ -526,7 +528,7 @@ setSeg('m-mode',v=>st.mode=v,()=>mapa());
 setSeg('m-ind',v=>st.ind=v,()=>{mapa();ranking();});
 function banner(){const lv=tLevel(),b=$('#tbanner');
   const sem={clima:ZC?'':'Os números do ZARC abaixo são do Brasil, como no painel oficial.',pesquisa:'As publicações não têm localização geográfica; os números abaixo valem para toda a Embrapa.'}[page];
-  const semEsp=st.tipo!=='Total'&&page==='produtores'?` Os dados de idade e sexo de quem dirige (Tabela 6768) não são separados por espécie nem por atividade: valem para todos os estabelecimentos dos municípios com café, exceto a estimativa de mulheres por espécie.`:'';
+  const semEsp=st.tipo!=='Total'&&page==='produtores'?` Os dados de sexo e idade de quem dirige não são separados por espécie: valem para todo o café, exceto a estimativa de mulheres por espécie.`:'';
   if(lv==='br'&&!sem&&!semEsp){b.hidden=true;return;}
   const tsel=page==='pesquisa'&&$('#p-cl').value?` <b>Filtrando pelo tema ${esc(CL[$('#p-cl').value])}.</b> <button type="button" class="clr" id="cl-clear">Ver todos os temas</button>`:'';
   b.hidden=false;$('#tbanner-t').innerHTML=(lv!=='br'?`Recorte: <b>${esc(tLabel())}</b>${terr.mun?` · ${NAME[terr.uf]} · ${terr.reg}`:terr.uf?` · ${terr.reg}`:''}. `:'')+(sem?esc(sem):'')+semEsp+tsel;const cc=$('#cl-clear');if(cc)cc.onclick=()=>{$('#p-cl').value='';shown=20;pesquisa();pubs();banner();};}
@@ -663,7 +665,7 @@ function munCard(){
     bars(out,l.map(o=>({l:o.m.lab,v:o.v,c:'var(--arabica)',t:sc(o.v),m:o.m})),{click:it=>setTerr({mun:it.m})});return;}
   const m=terr.mun,e=m.e,s=m.s;
   $('#mun-h').textContent=m.lab;$('#mun-n').textContent=`Produção ${Y0}–${Y1} (PAM) e Censo Agropecuário 2017`;
-  out.innerHTML=`<div class="stats" style="margin-bottom:8px">${stat(`Produção ${Y1}`,nf(sacas(munV(m,Y1,'Total','prod'))),'sacas')}${stat('Produtividade',nf(munV(m,Y1,'Total','area')?sacas(munV(m,Y1,'Total','prod'))/munV(m,Y1,'Total','area'):0,1),`sc/ha em ${Y1}`)}${e?stat('Estabelecimentos',nf(e[4]),`${nf(e[2]/e[4]*100,0)}% familiares (2017)`):''}${s?stat('Estab. agropecuários',nf(s.t),`todas as atividades · ${nf(s.m/s.t*100,1)}% dirigidos por mulheres (2017)`):''}</div><p class="note">Mil sacas por ano</p><div class="chart" id="c-mun"></div>`;
+  out.innerHTML=`<div class="stats" style="margin-bottom:8px">${stat(`Produção ${Y1}`,nf(sacas(munV(m,Y1,'Total','prod'))),'sacas')}${stat('Produtividade',nf(munV(m,Y1,'Total','area')?sacas(munV(m,Y1,'Total','prod'))/munV(m,Y1,'Total','area'):0,1),`sc/ha em ${Y1}`)}${e?stat('Estabelecimentos',nf(e[4]),`${nf(e[2]/e[4]*100,0)}% familiares (2017)`):''}${s&&e?stat('Mulheres à frente (est.)',nf(s.wa+s.wc),`${nf((s.wa+s.wc)/e[4]*100,1)}% dos estabelecimentos com café (2017)`):''}</div><p class="note">Mil sacas por ano</p><div class="chart" id="c-mun"></div>`;
   lines($('#c-mun'),[{n:'Arábica',c:'var(--arabica)',v:YEARS.map(y=>sacas(munV(m,y,'Arábica','prod'))/1e3)},{n:'Canephora',c:'var(--canephora)',v:YEARS.map(y=>sacas(munV(m,y,'Canephora','prod'))/1e3)}],{H:170,stack:true,fmt:v=>nf(v,v<10&&v>0?1:0)});
 }
 
@@ -713,11 +715,11 @@ setSeg('est-mode',()=>{},estab);
 /* ---------- produtores ---------- */
 function produtores(){
   const o=socT(),L=tLabel(),lv=tLevel();
-  if(!o.t){$('#soc-stats').innerHTML=`<p class="note">${esc(L)} não tem estabelecimentos com café no Censo 2017.</p>`;}
-  else $('#soc-stats').innerHTML=[stat(lv==='mun'?'Estabelecimentos agropecuários no município':'Estabelecimentos agropecuários nos municípios com café',nf(o.t),'todas as atividades, por sexo de quem dirige · Tabela 6768'),stat('Mulheres que dirigem estabelecimentos',nf(o.m),nf(o.m/o.t*100,1)+'% · todas as atividades · Tabela 6768'),stat('Homens que dirigem estabelecimentos',nf(o.h),nf(o.h/o.t*100,1)+'% · todas as atividades · Tabela 6768'),stat('Estabelecimentos com café dirigidos por mulheres (estimativa)',nf(o.wa+o.wc),'arábica + canephora · Tabelas 6955 e 6768'),stat('Café como atividade principal, dirigidos por mulheres',o.apt?nf(o.apm):'–',o.apt?`de ${nf(o.apt)} (${nf(o.apm/o.apt*100,1)}%) · dado observado · Tabela 6883`:'nenhum estabelecimento com café como atividade principal · Tabela 6883')].join('');
-  $('#pyr-n').textContent=`Homens à esquerda, mulheres à direita · ${L} · todas as atividades nos municípios com café (Tabela 6768)`;
-  const el=$('#c-pyr'),W=Math.max(280,el.clientWidth),rows=mj.idades.map((f,i)=>({faixa:f,h:o.a[i][0],m:o.a[i][1]})).reverse(),rh=30,H=rows.length*rh+30,mid=W/2,lab=86,half=(W-lab)/2-6,max=Math.max(1,...rows.map(r=>Math.max(r.h,r.m)));
-  const fm=v=>v>=1e4?nf(v/1e3,0)+' mil':nf(v);
+  if(!o.t){$('#soc-stats').innerHTML=`<p class="note">${esc(L)} não tem estabelecimentos com café no Censo 2017.</p>`;$('#soc-note').textContent='';}
+  else $('#soc-stats').innerHTML=[stat('Estabelecimentos com café',nf(o.c.t),'Censo 2017 · Tabela 6955'),stat('Dirigidos por mulheres (estimativa)',nf(o.c.mw),nf(o.c.mw/o.c.t*100,1)+'% · arábica '+nf(o.wa)+' · canephora '+nf(o.wc)),stat('Dirigidos por homens (estimativa)',nf(o.c.t-o.c.mw),nf((o.c.t-o.c.mw)/o.c.t*100,1)+'% dos estabelecimentos com café'),stat('Índice de envelhecimento (estimativa)',o.c.env==null?'–':nf(o.c.env,1),'65 anos ou mais para cada pessoa com menos de 25')].join('');$('#soc-note').innerHTML=`Estimativa: em cada município, os estabelecimentos com café (Tabela 6955) são divididos por sexo e idade na mesma proporção de quem dirige todos os estabelecimentos agropecuários do município (Tabela 6768). O Censo 2017 não publica esse cruzamento direto. Dados observados para comparação: ${o.apt?`${nf(o.apm)} de ${nf(o.apt)} estabelecimentos com café como atividade principal são dirigidos por mulheres (Tabela 6883); `:''}em todas as atividades ${lv==='mun'?'do município':'dos municípios com café'}, ${nf(o.m)} de ${nf(o.t)} (${nf(o.m/o.t*100,1)}%) são dirigidos por mulheres (Tabela 6768).`;
+  $('#pyr-n').textContent=`Estabelecimentos com café, por sexo e idade de quem dirige (estimativa) · homens à esquerda, mulheres à direita · ${L}`;
+  const el=$('#c-pyr'),W=Math.max(280,el.clientWidth),rows=mj.idades.map((f,i)=>({faixa:f,h:o.c.a[i][0],m:o.c.a[i][1]})).reverse(),rh=30,H=rows.length*rh+30,mid=W/2,lab=86,half=(W-lab)/2-6,max=Math.max(1,...rows.map(r=>Math.max(r.h,r.m)));
+  const fm=v=>v>=1e4?nf(v/1e3,0)+' mil':v>=1e3?nf(v/1e3,1)+' mil':nf(Math.round(v));
   let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}">`;
   rows.forEach((r,i)=>{const y=i*rh+4,wh=r.h/max*half,wm=r.m/max*half;
     s+=`<rect x="${mid-lab/2-wh}" y="${y}" width="${wh}" height="${rh-8}" rx="2" fill="var(--arabica)"/><rect x="${mid+lab/2}" y="${y}" width="${wm}" height="${rh-8}" rx="2" fill="var(--gold)"/>`;
@@ -726,22 +728,22 @@ function produtores(){
     s+=`<text x="${mid+lab/2+wm+4}" y="${y+rh/2}">${fm(r.m)}</text>`;});
   s+=`<text x="${mid-lab/2-4}" y="${H-4}" text-anchor="end" style="fill:var(--arabica);font-weight:600">Homens</text><text x="${mid+lab/2+4}" y="${H-4}" style="fill:var(--gold);font-weight:600">Mulheres</text>`;
   el.innerHTML=s+'</svg>';
-  $('#env-big').textContent=o.env==null?'–':nf(o.env,1);
-  const er=Object.keys(REG).map(r=>[r,socT({reg:r}).env]).sort((a,b)=>b[1]-a[1]);
-  const extra=lv==='uf'||lv==='mun'?[[NAME[terr.uf],socT({uf:terr.uf}).env,true]]:[];if(lv==='mun')extra.push([terr.mun.n,o.env,true]);
+  $('#env-big').textContent=o.c.env==null?'–':nf(o.c.env,1);
+  const er=Object.keys(REG).map(r=>[r,socT({reg:r}).c.env]).sort((a,b)=>b[1]-a[1]);
+  const extra=lv==='uf'||lv==='mun'?[[NAME[terr.uf],socT({uf:terr.uf}).c.env,true]]:[];if(lv==='mun')extra.push([terr.mun.n,o.c.env,true]);
   bars($('#c-env'),[...extra,...er].filter(x=>x[1]!=null).map(([r,v,h])=>({l:r,v,hi:h||r===terr.reg,c:h?'var(--gold)':'var(--arabica)',t:nf(v,1)})));
   // mapa / lista de mulheres
   if(lv==='uf'||lv==='mun'){
     $('#wmap-n').textContent=`Municípios ${deN({uf:terr.uf})} com mais estabelecimentos de café dirigidos por mulheres (estimativa)`;
     const l=MUN.filter(m=>m.uf===terr.uf&&m.s&&(m.s.wa+m.s.wc)>0).sort((a,b)=>(b.s.wa+b.s.wc)-(a.s.wa+a.s.wc));let top=l.slice(0,14);if(terr.mun&&!top.includes(terr.mun)&&terr.mun.s)top=[...top.slice(0,13),terr.mun];
-    const wm=$('#c-wmap');wm.className='bars';bars(wm,top.map(m=>({l:m.n,m,hi:m===terr.mun,parts:[{v:m.s.wa,c:'var(--arabica)'},{v:m.s.wc,c:'var(--canephora)'}],t:nf(m.s.wa+m.s.wc),tip:`<b>${esc(m.lab)}</b><br>Arábica ${nf(m.s.wa)} · Canephora ${nf(m.s.wc)}<br>Mulheres entre quem dirige (todas as atividades): ${nf(m.s.m/m.s.t*100,1)}%`})),{click:it=>setTerr({mun:it.m})});
+    const wm=$('#c-wmap');wm.className='bars';bars(wm,top.map(m=>({l:m.n,m,hi:m===terr.mun,parts:[{v:m.s.wa,c:'var(--arabica)'},{v:m.s.wc,c:'var(--canephora)'}],t:nf(m.s.wa+m.s.wc),tip:`<b>${esc(m.lab)}</b><br>Arábica ${nf(m.s.wa)} · Canephora ${nf(m.s.wc)}<br>Mulheres à frente (estimativa): ${nf((m.s.wa+m.s.wc)/m.e[4]*100,1)}% dos ${nf(m.e[4])} estabelecimentos com café`})),{click:it=>setTerr({mun:it.m})});
     $('#wmap-leg').innerHTML='<span><i class="sw" style="background:var(--arabica)"></i>Arábica</span><span><i class="sw" style="background:var(--canephora)"></i>Canephora</span>';
   }else{
     $('#wmap-n').textContent='Estabelecimentos de café dirigidos por mulheres (estimativa), por estado';
     const wm=$('#c-wmap');wm.className='chart';const W2=Math.max(260,wm.clientWidth),P=proj(W2,scopeBox()),sco=scopeUF(),vals=UF.map(n=>{const x=socT({uf:SIG[n]});return x.wa+x.wc;}),hi=Math.max(...vals,1);
     let m2=`<svg viewBox="0 0 ${W2} ${P.H}" width="100%">`;paths(P).forEach((d,i)=>m2+=`<path d="${d}" data-i="${i}" fill="${vals[i]>0?ramp(Math.sqrt(vals[i]/hi)*.92+.08):'var(--bg)'}" fill-opacity="${lv==='br'||sco.includes(SIG[UF[i]])?1:.3}" stroke="var(--surface)" stroke-width=".7" style="cursor:pointer"/>`);
     wm.innerHTML=m2+'</svg>';
-    wm.querySelectorAll('path').forEach(p=>{const i=+p.dataset.i,u=socT({uf:SIG[UF[i]]});p.onmousemove=e=>showTip(e,`<b>${UF[i]}</b><br>${u.t?`Arábica ${nf(u.wa)} · Canephora ${nf(u.wc)}<br>Mulheres entre quem dirige (todas as atividades): ${nf(u.m/u.t*100,1)}%`:'sem estabelecimentos de café'}`);p.onmouseleave=hideTip;p.onclick=()=>{hideTip();setTerr({uf:SIG[UF[i]]});};});
+    wm.querySelectorAll('path').forEach(p=>{const i=+p.dataset.i,u=socT({uf:SIG[UF[i]]});p.onmousemove=e=>showTip(e,`<b>${UF[i]}</b><br>${u.t?`Arábica ${nf(u.wa)} · Canephora ${nf(u.wc)}<br>Mulheres à frente (estimativa): ${nf(u.c.mw/u.c.t*100,1)}% dos ${nf(u.c.t)} estabelecimentos com café`:'sem estabelecimentos de café'}`);p.onmouseleave=hideTip;p.onclick=()=>{hideTip();setTerr({uf:SIG[UF[i]]});};});
     $('#wmap-leg').innerHTML=`<span>0</span><span style="display:inline-block;width:120px;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--soft),var(--arabica))"></span><span>${nf(hi)} estabelecimentos</span>`;}
   const e=estT();
   $('#w-sp').innerHTML=`<div class="stats" style="border-top-color:var(--canephora)"><div class="stat"><span class="l">Canephora</span><span class="v cn">${nf(o.wc)}</span><span class="s">${e.cn?nf(o.wc/e.cn*100,1)+'% dos '+nf(e.cn)+' estabelecimentos':'sem estabelecimentos de canephora'}</span></div></div><div class="stats" style="border-top-color:var(--arabica)"><div class="stat"><span class="l">Arábica</span><span class="v ar">${nf(o.wa)}</span><span class="s">${e.ar?nf(o.wa/e.ar*100,1)+'% dos '+nf(e.ar)+' estabelecimentos':'sem estabelecimentos de arábica'}</span></div></div><p class="src">Estimativa: soma, por município, dos estabelecimentos com café de cada espécie (Tabela 6955) vezes a proporção de mulheres entre quem dirige estabelecimentos de todas as atividades (Tabela 6768). Dado observado de referência: ${o.apt?`${nf(o.apm)} de ${nf(o.apt)} estabelecimentos com café como atividade principal são dirigidos por mulheres (Tabela 6883).`:'não há estabelecimentos com café como atividade principal neste recorte (Tabela 6883).'}</p>`;
@@ -991,10 +993,10 @@ function answerEst(o){const Ts=targets(o),T0=Ts[0];
   return A(Ts.map(T=>{const e=estT(T);if(!e.tot)return `${cap(esc(nome(T)))} não tinha estabelecimentos com café no Censo 2017.`;
     return `${cap(esc(nome(T)))} tinha <b>${nf(e.tot)}</b> estabelecimentos com café em 2017 (${nf(e.ar)} com arábica e ${nf(e.cn)} com canephora). Agricultura familiar: <b>${nf(e.fam)}</b> (${nf(e.fam/e.tot*100,1)}%).`;}).join('<br>'),'estabelecimentos',SRC_CENSO+', Tabela 6955',T0);}
 function answerSoc(o){const q=o.q,Ts=targets(o),T0=Ts[0];
-  if(/envelhec|sucess|jovens?|idos/.test(q))return A(Ts.map(T=>{const s=socT(T);return s.env==null?`Sem produtores com menos de 25 anos ${emN(T)} para calcular o índice.`:`${cap(emN(T))}, há <b>${nf(s.env,1)}</b> produtores com 65 anos ou mais para cada produtor com menos de 25 anos (Brasil: ${nf(socT({}).env,1)}).`;}).join('<br>'),'produtores',SRC_CENSO+', Tabela 6768',T0);
-  if(/idade|faixa/.test(q)){const s=socT(T0),i=s.a.map((x,i)=>[i,x[0]+x[1]]).sort((a,b)=>b[1]-a[1])[0][0];return A(`${cap(emN(T0))}, a faixa com mais produtores é <b>${mj.idades[i]}</b> (${nf(s.a[i][0]+s.a[i][1])} pessoas).<ul>${mj.idades.map((f,k)=>`<li>${f}: ${nf(s.a[k][0])} homens, ${nf(s.a[k][1])} mulheres</li>`).join('')}</ul>`,'produtores',SRC_CENSO+', Tabela 6768',T0);}
+  if(/envelhec|sucess|jovens?|idos/.test(q))return A(Ts.map(T=>{const s=socT(T).c;return s.env==null?`Sem dados para calcular o índice ${emN(T)}.`:`${cap(emN(T))}, há cerca de <b>${nf(s.env,1)}</b> pessoas com 65 anos ou mais à frente de estabelecimentos com café para cada uma com menos de 25 anos (Brasil: ${nf(socT({}).c.env,1)}). É uma estimativa: usa o perfil de idade de quem dirige os estabelecimentos do município.`;}).join('<br>'),'produtores',SRC_CENSO+', Tabelas 6955 e 6768 (estimativa)',T0);
+  if(/idade|faixa/.test(q)){const s=socT(T0).c;if(!s.t)return A(`${cap(emN(T0))} não há estabelecimentos com café no Censo 2017.`,'produtores',SRC_CENSO+', Tabela 6955',T0);const i=s.a.map((x,i)=>[i,x[0]+x[1]]).sort((a,b)=>b[1]-a[1])[0][0];return A(`${cap(emN(T0))}, a faixa de idade com mais gente à frente de estabelecimentos com café é <b>${mj.idades[i]}</b> (cerca de ${nf(Math.round(s.a[i][0]+s.a[i][1]))}). Estimativa:<ul>${mj.idades.map((f,k)=>`<li>${f}: ${nf(Math.round(s.a[k][0]))} homens, ${nf(Math.round(s.a[k][1]))} mulheres</li>`).join('')}</ul>`,'produtores',SRC_CENSO+', Tabelas 6955 e 6768 (estimativa)',T0);}
   return A(Ts.map(T=>{const s=socT(T);if(!s.t)return `${cap(esc(nome(T)))} não tem estabelecimentos com café no Censo 2017.`;
-    return `${cap(emN(T))}${T.mun?'':' (municípios com café)'}, havia <b>${nf(s.t)}</b> estabelecimentos agropecuários de todas as atividades (não só café): ${nf(s.m)} dirigidos por mulheres (${nf(s.m/s.t*100,1)}%) e ${nf(s.h)} por homens. Estimativa de estabelecimentos com café dirigidos por mulheres: <b>${nf(s.wa)}</b> no arábica e <b>${nf(s.wc)}</b> no canephora.${s.apt?` Dado observado: <b>${nf(s.apm)}</b> de ${nf(s.apt)} estabelecimentos com café como atividade principal são dirigidos por mulheres (Tabela 6883).`:''}`;}).join('<br>'),'produtores',SRC_CENSO+', Tabelas 6768, 6955 e 6883',T0);}
+    return `${cap(emN(T))}, havia <b>${nf(s.c.t)}</b> estabelecimentos com café. Pela estimativa, cerca de <b>${nf(s.c.mw)}</b> eram dirigidos por mulheres (${nf(s.c.mw/s.c.t*100,1)}%): ${nf(s.wa)} no arábica e ${nf(s.wc)} no canephora. Dado observado para comparação: ${s.apt?`${nf(s.apm)} de ${nf(s.apt)} estabelecimentos com café como atividade principal eram dirigidos por mulheres (Tabela 6883).`:'não há estabelecimentos com café como atividade principal neste recorte (Tabela 6883).'}`;}).join('<br>'),'produtores',SRC_CENSO+', Tabelas 6768, 6955 e 6883',T0);}
 function answerZarc(o){const md=zarc.media_semanas,nt=tLevel(targets(o)[0])!=='br'?' Os números do ZARC são do Brasil.':'';
   if(/janela/.test(o.q))return A(`Distribuição das combinações do ZARC por tipo de janela favorável: ${Object.entries(zarc.janelas).map(([k,v])=>`${k.toLowerCase()} ${nf(v,1)}%`).join(', ')}.${nt}`,'clima','ZARC/MAPA');
   const best=zarc.semanas.slice().sort((a,b)=>b.baixo-a.baixo).slice(0,3).map(w=>w.s);

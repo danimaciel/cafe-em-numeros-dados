@@ -12,7 +12,8 @@ Entradas fixas (não mudam até o próximo Censo ou nova portaria do ZARC):
   dados/site_fixos/censo2017_6768_produtores.csv.gz     Censo Agro 2017, Tabela 6768, por município, idade e sexo
                                                         (estabelecimentos de TODAS as atividades, pelo sexo e idade de quem dirige)
   dados/site_fixos/censo2017_6883_cafe_atividade_principal.csv  Censo Agro 2017, Tabela 6883: estabelecimentos com
-                                                        café como atividade principal (grupo "Cultivo de café"), total e dirigidos por mulheres
+                                                        café como atividade principal (grupo "Cultivo de café"), por sexo de quem dirige
+  (sai de scripts/coletar_censo_cafe.py, que também guarda a 6768 só de lavouras permanentes, para comparação)
   dados/site_fixos/zarc.json                            ZARC (valores aproximados até haver a tabela do MAPA)
   dados/site_fixos/solucoes_tecnologicas_cafe.csv       soluções tecnológicas da Embrapa sobre café
 Saídas:
@@ -141,20 +142,17 @@ def censo(M, fixos):
         M[k]['s'] = dict(t=int(T.Total), h=int(T.Homens), m=int(T.Mulheres),
                          a=[[int(g.loc[a].Homens), int(g.loc[a].Mulheres)] if a in g.index else [0, 0] for a in IDADES],
                          wa=int(math.floor(pm * ee[0] + 0.5)), wc=int(math.floor(pm * ee[1] + 0.5)))  # .5 para cima, como no Looker
-    # Tabela 6883: dado observado de referência (café como atividade principal), não é estimativa
+    # Tabela 6883: estabelecimentos com café como ATIVIDADE PRINCIPAL, por sexo de quem dirige (dado observado).
+    # Cobre só parte dos estabelecimentos com café (1% em RO, 26% no ES): fica como referência, não como base.
     arq = fixos / 'censo2017_6883_cafe_atividade_principal.csv'
-    if arq.exists():
-        c = pd.read_csv(arq)
-        fora = 0
-        for r in c.itertuples():
-            k = C2K.get(int(r.cod_mun))
-            if k:
-                M[k]['ap'] = [int(r.estab_cafe_total), int(r.estab_cafe_mulheres)]
-            else:
-                fora += int(r.estab_cafe_total)
-        if fora:
-            print(f'6883: {fora} estabelecimentos em municípios fora do cadastro da página (entram só no total do Brasil)')
-        return [int(c.estab_cafe_total.sum()), int(c.estab_cafe_mulheres.sum())]
+    if not arq.exists():
+        return None
+    c = pd.read_csv(arq)
+    for r in c.itertuples():
+        k = C2K.get(int(r.cod_mun))
+        if k:
+            M[k]['ap'] = dict(t=int(r.estab_cafe_total), h=int(r.estab_cafe_homens), m=int(r.estab_cafe_mulheres))
+    return dict(t=int(c.estab_cafe_total.sum()), h=int(c.estab_cafe_homens.sum()), m=int(c.estab_cafe_mulheres.sum()))
 
 
 # ---------------------------------------------------------------- Embrapa
@@ -262,10 +260,11 @@ def main():
                    'v valor mil R$, pl/ph/pv participação %); e: [estab arábica, canephora, familiar, não familiar, total, familiar arábica, familiar canephora] '
                    'Censo 2017; s: Censo 2017 Tabela 6768, estabelecimentos de todas as atividades pelo sexo de quem dirige (t,h,m, a=idade [h,m]), '
                    'wa/wc estabelecimentos de café dirigidos por mulheres (estimativa); ap: Tabela 6883, estabelecimentos com café como '
-                   'atividade principal [total, dirigidos por mulheres]',
+                   'atividade principal por sexo de quem dirige (t,h,m); ap_br: o mesmo para o Brasil. A página estima sexo e idade '
+                   'dos estabelecimentos com café aplicando o perfil de s (6768) ao total de e (6955) em cada município',
         'mun': out}
     if ap_br:
-        novo['mun.json']['ap_br'] = ap_br  # total do Brasil da Tabela 6883 (inclui municípios fora do cadastro)
+        novo['mun.json']['ap_br'] = ap_br  # Brasil da Tabela 6883 (inclui municípios fora do cadastro da página)
     if Path(a.autores).exists():
         novo['embrapa.json'] = embrapa(a.autores, fixos)
     else:  # repositório público não guarda a tabela de autores; sem credencial do BigQuery, mantém a versão publicada
