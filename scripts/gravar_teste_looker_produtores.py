@@ -1,7 +1,7 @@
 """Grava as versões novas das tabelas da aba Produtores no dataset de TESTE (ibge_cafe_teste.<tabela>_v2).
 
 Esquema = o da tabela oficial (mesmos nomes e tipos, na mesma ordem) + as colunas novas no fim.
-Não toca em ibge_cafe. As tabelas de teste expiram com o dataset (59 dias, modo Sandbox).
+Não toca em ibge_cafe (Daniela autorizou gravar no teste em 15/12/2026). As tabelas de teste expiram com o dataset (59 dias, modo Sandbox).
 """
 import pandas as pd
 from google.cloud import bigquery
