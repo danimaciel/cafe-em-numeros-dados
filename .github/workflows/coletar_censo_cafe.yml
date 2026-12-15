@@ -1,11 +1,8 @@
 name: Coletar Censo 2017 (perfil de quem dirige estabelecimentos com café)
 
-# Dado fixo (Censo 2017): roda só quando o script muda ou pelo botão "Run workflow".
+# Dado fixo (Censo 2017): roda só pelo botão "Run workflow".
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - scripts/coletar_censo_cafe.py
 
 permissions:
   contents: write

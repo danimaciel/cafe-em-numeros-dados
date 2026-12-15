@@ -1,11 +1,8 @@
 name: Gravar tabelas novas da aba Produtores no TESTE do BigQuery
 
-# Pelo botão "Run workflow" ou quando o script de gravação muda. Grava em ibge_cafe_teste.<tabela>_v2; nunca em ibge_cafe.
+# Só pelo botão "Run workflow". Grava em ibge_cafe_teste.<tabela>_v2; nunca em ibge_cafe.
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - scripts/gravar_teste_looker_produtores.py
 
 jobs:
   gravar:
