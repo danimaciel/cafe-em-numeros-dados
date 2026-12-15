@@ -1,10 +1,5 @@
 backup embrapa-cafe.ibge_cafe_teste.cafe_socio_prod_municipio_backup_20261215 5597 linhas
-Traceback (most recent call last):
-  File "/home/runner/work/cafe-em-numeros-dados/cafe-em-numeros-dados/scripts/gravar_oficial_produtores.py", line 40, in <module>
-    cli.load_table_from_dataframe(d[[c.name for c in esq]], oficial, job_config=cfg, location=LOC).result()
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/google/cloud/bigquery/job/base.py", line 1047, in result
-    return super(_AsyncJob, self).result(timeout=timeout, retry=retry)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/google/api_core/future/polling.py", line 260, in result
-    raise self._exception
-google.api_core.exceptions.Forbidden: 403 Billing has not been enabled for this project. Enable billing at https://console.cloud.google.com/billing. Table expiration time must be less than 60 days while in sandbox mode.; reason: billingNotEnabled, message: Billing has not been enabled for this project. Enable billing at https://console.cloud.google.com/billing. Table expiration time must be less than 60 days while in sandbox mode.
+embrapa-cafe.ibge_cafe.cafe_socio_prod_municipio 5597 linhas; expira: None
+backup embrapa-cafe.ibge_cafe_teste.cafe_idade_genero_long_backup_20261215 78358 linhas
+embrapa-cafe.ibge_cafe.cafe_idade_genero_long 78358 linhas; expira: None
+saida=0
