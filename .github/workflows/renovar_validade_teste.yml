@@ -1,0 +1,35 @@
+name: Renovar validade das tabelas de teste (BigQuery)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-wso4pt]
+    paths:
+      - .github/workflows/renovar_validade_teste.yml
+
+permissions:
+  contents: write
+
+jobs:
+  renovar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install google-cloud-bigquery
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+      - name: Renovar (teste numa tabela)
+        run: python scripts/renovar_validade_teste.py cafe_socio_prod_municipio_v2 2>&1 | tee resultado.txt
+      - name: Registrar
+        if: always()
+        run: |
+          cp resultado.txt dados/looker_produtores/resultado_renovacao.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git add dados/looker_produtores/resultado_renovacao.txt
+          git commit -m "Resultado da renovação de validade (teste)" && git push
