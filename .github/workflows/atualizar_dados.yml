@@ -45,13 +45,13 @@ jobs:
         with:
           credentials_json: ${{ secrets.GCP_SA_KEY }}
 
-      - name: Versão atual das tabelas (BigQuery, se houver credencial; senão a do repositório)
+      # A PAM (base_dashboard_3) e o ZARC já moram no repositório: não são lidos do BigQuery.
+      #   dados/bigquery/base_dashboard_3.csv.gz  série 2014 até o ano mais novo, atualizada aqui todo mês
+      #   dados/bigquery/zarc_resumo.json e site/dados/zarc_comb.json  ZARC (tabelas zarc/zarc_janela, de maio/2026)
+      # Do BigQuery só se lê, por enquanto, a tabela autores (tem matrícula e não pode ficar no repositório público).
+      - name: Tabela de autores (BigQuery, se houver credencial)
         if: env.TEM_BQ == 'true'
-        run: |
-          python scripts/bigquery.py baixar --tabela base_dashboard_3 --arquivo dados/bigquery/base_dashboard_3.csv.gz
-          python scripts/bigquery.py baixar --tabela autores --arquivo dados/bigquery/autores.parquet
-          # ZARC: resumo calculado no BigQuery (as tabelas são grandes) para a aba Clima da página
-          python scripts/exportar_zarc.py || echo "::warning::resumo do ZARC não foi gerado; a página mantém o anterior"
+        run: python scripts/bigquery.py baixar --tabela autores --arquivo dados/bigquery/autores.parquet
 
       # ---------------- IBGE: PAM ----------------
       - name: Coletar PAM (SIDRA 5457)
@@ -64,7 +64,7 @@ jobs:
         if: steps.pam.outcome == 'success'
         continue-on-error: true
         run: |
-          if [ ! -f dados/bigquery/base_dashboard_3.csv.gz ]; then echo "::warning::sem a versão atual da base_dashboard_3 (exporte do BigQuery ou configure GCP_SA_KEY)"; exit 0; fi
+          if [ ! -f dados/bigquery/base_dashboard_3.csv.gz ]; then echo "::error::sem dados/bigquery/base_dashboard_3.csv.gz no repositório"; exit 0; fi
           python scripts/atualizar_pam.py
           if [ -f dados/bigquery/base_dashboard_3.novo.csv.gz ]; then
             python scripts/conferir.py --atual dados/bigquery/base_dashboard_3.csv.gz \
@@ -97,7 +97,7 @@ jobs:
             echo "mudou=sim" >> "$GITHUB_OUTPUT"
           fi
 
-      # ---------------- BigQuery: teste sempre, oficial só se ligado ----------------
+      # ---------------- BigQuery (só para o Data Studio): teste sempre, oficial só se ligado ----------------
       - name: Gravar no BigQuery
         if: env.TEM_BQ == 'true'
         run: |
