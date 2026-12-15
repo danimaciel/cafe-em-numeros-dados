@@ -32,7 +32,7 @@ jobs:
               print(f"DATASET {ds}: expiração padrão {d.default_table_expiration_ms} ms, criado {d.created}")
               for t in c.list_tables(d):
                   tb = c.get_table(t)
-                  print(f"  {t.table_id}: linhas {tb.num_rows}, criada {tb.created}, modificada {tb.modified}, expira {tb.expires}")
+                  print(f"  {t.table_id}: linhas {tb.num_rows}, MB {tb.num_bytes/1e6:.1f}, criada {tb.created}, modificada {tb.modified}, expira {tb.expires}")
           P
           cat expiracao.txt
           mkdir -p dados/looker_produtores && cp expiracao.txt dados/looker_produtores/expiracao_bigquery.txt
