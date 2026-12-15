@@ -1,6 +1,6 @@
 name: Corrigir as tabelas oficiais da aba Produtores (BigQuery)
 
-# Roda uma vez, pelo botão "Run workflow" (ou quando este arquivo muda na branch de trabalho). 2ª tentativa: faturamento ativo.
+# Roda uma vez, pelo botão "Run workflow" (ou quando este arquivo muda na branch de trabalho). 3ª rodada: pizza e barras por idade somam exatamente os cartões.
 # Faz backup, troca ibge_cafe.cafe_socio_prod_municipio e ibge_cafe.cafe_idade_genero_long e confere.
 on:
   workflow_dispatch:

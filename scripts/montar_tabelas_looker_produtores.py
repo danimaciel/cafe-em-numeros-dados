@@ -91,8 +91,11 @@ def main():
                    dirig_mulheres_est=wa + wc + qa + qc, dirig_homens_est=tot - (wa + wc + qa + qc),
                    dirig_mulheres_arabica_est=wa + qa, dirig_mulheres_conilon_est=wc + qc,
                    pct_dirig_mulheres_est=pm)
+        mh = tot - (wa + wc + qa + qc)
         for fx, col in COL_IDADE.items():
-            lin['dirig_' + col + '_est'] = float(g.Total.get(fx, 0)) * f
+            hh = float(g.Homens.get(fx, 0)) * mh / t.Homens if t is not None and t.Homens else 0
+            mm = float(g.Mulheres.get(fx, 0)) * (wa + wc + qa + qc) / t.Mulheres if t is not None and t.Mulheres else 0
+            lin['dirig_' + col + '_est'] = hh + mm
         if k in po.index:
             lin['ocupadas_mulheres_est'] = round(float(po.m_todos_teto[k]), 2)
             lin['ocupados_homens_est'] = round(float(po.h_todos_teto[k]), 2)
@@ -121,8 +124,14 @@ def main():
     lon['cod_mun'] = [chave.get((u, m)) for u, m in zip(lon.uf, lon.municipio)]
     lon['cod_mun'] = lon.cod_mun.astype('Int64')
     cx = c.melt(id_vars=['cod_mun', 'faixa'], value_vars=['Homens', 'Mulheres'], var_name='sexo', value_name='n6768')
-    cx = cx.join(T.Total.rename('t6768'), on='cod_mun').join(n.estab_cafe_todos, on='cod_mun')
-    cx['dirigentes_est'] = cx.n6768 * cx.estab_cafe_todos / cx.t6768
+    # Por sexo: cada faixa recebe a parte dela no total estimado daquele sexo (dirig_mulheres_est / dirig_homens_est),
+    # para que pizza e barras somem exatamente o que os cartões mostram (42.162 e 265.633).
+    tsx = T[['Homens', 'Mulheres']].stack().rename('t6768')
+    tsx.index.names = ['cod_mun', 'sexo']
+    alvo = n[['dirig_homens_est', 'dirig_mulheres_est']].rename(columns={'dirig_homens_est': 'Homens', 'dirig_mulheres_est': 'Mulheres'}).stack().rename('alvo')
+    alvo.index.names = ['cod_mun', 'sexo']
+    cx = cx.join(tsx, on=['cod_mun', 'sexo']).join(alvo, on=['cod_mun', 'sexo']).join(n.estab_cafe_todos, on='cod_mun')
+    cx['dirigentes_est'] = (cx.n6768 * cx.alvo / cx.t6768).where(cx.t6768 > 0, 0)
     cx = cx.dropna(subset=['estab_cafe_todos'])
     lv2 = lon.merge(cx[['cod_mun', 'faixa', 'sexo', 'dirigentes_est', 'estab_cafe_todos']],
                     left_on=['cod_mun', 'faixa_etaria', 'sexo'], right_on=['cod_mun', 'faixa', 'sexo'], how='left').drop(columns='faixa')
@@ -131,7 +140,7 @@ def main():
         m = mun.set_index('cod_mun')
         reg = soc.dropna(subset=['uf', 'regiao']).drop_duplicates('uf').set_index('uf').regiao
         novos = novos.assign(uf=novos.cod_mun.map(m.sigla_uf), municipio=novos.cod_mun.map(m.nome),
-                             faixa_etaria=novos.faixa).drop(columns=['faixa', 'n6768', 't6768'])
+                             faixa_etaria=novos.faixa).drop(columns=['faixa', 'n6768', 't6768', 'alvo'])
         novos['regiao'] = novos.uf.map(reg)
         lv2 = pd.concat([lv2, novos], ignore_index=True)
     lv2['tem_cafe'] = lv2.estab_cafe_todos.gt(0).astype(int)

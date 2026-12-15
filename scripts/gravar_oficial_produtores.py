@@ -11,7 +11,7 @@ Só roda com GRAVAR_TABELA_REAL=sim (autorização da Daniela, 15/12/2026).
 """
 import os
 import sys
-from datetime import date
+from datetime import datetime
 
 import pandas as pd
 from google.cloud import bigquery
@@ -22,7 +22,7 @@ P, OF, TE, LOC = 'embrapa-cafe', 'ibge_cafe', 'ibge_cafe_teste', 'southamerica-e
 cli = bigquery.Client(project=P, location=LOC)
 for t in ['cafe_socio_prod_municipio', 'cafe_idade_genero_long']:
     oficial = f'{P}.{OF}.{t}'
-    bk = f'{P}.{TE}.{t}_backup_{date.today():%Y%m%d}'
+    bk = f'{P}.{TE}.{t}_backup_{datetime.now():%Y%m%d_%H%M}'
     cli.copy_table(oficial, bk, job_config=bigquery.CopyJobConfig(write_disposition='WRITE_TRUNCATE')).result()
     print('backup', bk, cli.get_table(bk).num_rows, 'linhas')
     base = list(cli.get_table(oficial).schema)
