@@ -2,6 +2,8 @@
 estabelecimentos com café (aba Produtores da página).
 
 Grava em dados/site_fixos/:
+  censo2017_6955_menos50pes.csv
+      Tabela 6955: estabelecimentos com menos de 50 pés de café (cod_mun, estab_arabica_menos50, estab_canephora_menos50)
   censo2017_6883_cafe_atividade_principal.csv
       Tabela 6883, grupo e classe de atividade "Cultivo de café" (café como atividade principal):
       cod_mun, estab_cafe_total, estab_cafe_mulheres, estab_cafe_homens
@@ -33,6 +35,7 @@ IDADES = {"46435": "Total", "112044": "Menor de 25 anos", "112045": "De 25 a men
           "112046": "De 35 a menos de 45 anos", "112047": "De 45 a menos de 55 anos",
           "112048": "De 55 a menos de 65 anos", "46436": "De 65 a menos de 75 anos", "46438": "De 75 anos e mais"}
 BR_6883 = (136604, 14297)  # conferido no SIDRA em 15/12/2026
+BR_MENOS50 = (37733, 5701)  # 6955, estabelecimentos com menos de 50 pés: arábica, canephora (conferido em 15/12/2026)
 sigilo = 0
 
 
@@ -85,10 +88,22 @@ def tabela_6768(uf):
     return out
 
 
+def tabela_6955_menos50(uf):
+    url = (f"{API}/6955/periodos/2017/variaveis/10081?localidades=N6[N3[{uf}]]"
+           "&classificacao=829[46302]|227[111647,111648]|218[46502]|12517[113601]")
+    out = {}
+    for res in pedir(url)[0]["resultados"]:
+        esp = "a" if list(res["classificacoes"][1]["categoria"])[0] == "111647" else "c"
+        for s in res["series"]:
+            out.setdefault(s["localidade"]["id"], {})[esp] = num(s["serie"]["2017"])
+    return out
+
+
 def main():
     raiz = Path(__file__).resolve().parent.parent / "dados" / "site_fixos"
-    c, p = {}, {}
+    c, p, pq = {}, {}, {}
     for uf in UFS:
+        pq.update(tabela_6955_menos50(uf))
         c.update(tabela_6883(uf))
         p.update(tabela_6768(uf))
         print(f"UF {uf}: ok")
@@ -106,6 +121,13 @@ def main():
             h, m = v.get("Homens", 0), v.get("Mulheres", 0)
             if h or m:
                 f.write(f"{mun},{ida},{h},{m},{h + m}\n")
+    lq = sorted((int(k), v.get("a", 0), v.get("c", 0)) for k, v in pq.items() if v.get("a", 0) or v.get("c", 0))
+    qa, qc = sum(x[1] for x in lq), sum(x[2] for x in lq)
+    if (qa, qc) != BR_MENOS50:
+        sys.exit(f"6955 (menos de 50 pés) não bate com o Brasil: {qa}/{qc} em vez de {BR_MENOS50}.")
+    (raiz / "censo2017_6955_menos50pes.csv").write_text(
+        "cod_mun,estab_arabica_menos50,estab_canephora_menos50\n" + "".join(f"{a},{b},{d}\n" for a, b, d in lq), encoding="utf-8")
+    print(f"6955 menos de 50 pés: {len(lq)} municípios, arábica {qa}, canephora {qc}")
     print(f"6883: {len(linhas)} municípios, {tt} estabelecimentos, {tm} dirigidos por mulheres")
     print(f"6768 lavouras permanentes: {len({k[0] for k in p})} municípios; valores em sigilo: {sigilo}")
 

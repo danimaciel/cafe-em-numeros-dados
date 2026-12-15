@@ -25,5 +25,5 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
-          git add dados/site_fixos/censo2017_6883_cafe_atividade_principal.csv dados/site_fixos/censo2017_6768_lavouras_permanentes.csv.gz
+          git add dados/site_fixos/censo2017_6955_menos50pes.csv dados/site_fixos/censo2017_6883_cafe_atividade_principal.csv dados/site_fixos/censo2017_6768_lavouras_permanentes.csv.gz
           git diff --cached --quiet && echo "sem mudança" || (git commit -m "Censo 2017: café como atividade principal (6883) e lavouras permanentes por idade e sexo (6768)" && git push)
