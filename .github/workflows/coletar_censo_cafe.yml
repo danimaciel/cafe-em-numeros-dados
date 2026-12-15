@@ -1,0 +1,29 @@
+name: Coletar Censo 2017 (perfil de quem dirige estabelecimentos com café)
+
+# Dado fixo (Censo 2017): roda só quando o script muda ou pelo botão "Run workflow".
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - scripts/coletar_censo_cafe.py
+
+permissions:
+  contents: write
+
+jobs:
+  coletar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Coletar tabelas 6883 e 6768 por município
+        run: python scripts/coletar_censo_cafe.py
+      - name: Gravar no repositório
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git add dados/site_fixos/censo2017_6883_cafe_atividade_principal.csv dados/site_fixos/censo2017_6768_lavouras_permanentes.csv.gz
+          git diff --cached --quiet && echo "sem mudança" || (git commit -m "Censo 2017: café como atividade principal (6883) e lavouras permanentes por idade e sexo (6768)" && git push)
