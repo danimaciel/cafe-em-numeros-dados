@@ -1,17 +1,17 @@
 DATASET ibge_cafe: expiração padrão None ms, criado 2026-05-06 19:55:43.190000+00:00
-  autores: linhas 105720, criada 2026-05-18 17:42:40.681000+00:00, modificada 2026-05-18 17:42:40.681000+00:00, expira None
-  base_dashboard: linhas 1476288, criada 2026-05-07 17:34:22.021000+00:00, modificada 2026-05-07 17:34:22.021000+00:00, expira None
-  base_dashboard2: linhas 1476288, criada 2026-05-08 11:33:12.275000+00:00, modificada 2026-05-08 11:33:12.275000+00:00, expira None
-  base_dashboard_3: linhas 984192, criada 2026-05-15 15:51:28.215000+00:00, modificada 2026-05-15 15:51:28.215000+00:00, expira None
-  cafe_idade_genero_long: linhas 78358, criada 2026-05-12 18:42:35.503000+00:00, modificada 2026-05-12 18:42:35.503000+00:00, expira None
-  cafe_socio_prod_municipio: linhas 5597, criada 2026-05-12 18:03:54.951000+00:00, modificada 2026-05-12 18:03:54.951000+00:00, expira None
-  dados_socioeconomicos: linhas 1201824, criada 2026-05-12 15:01:55.029000+00:00, modificada 2026-05-12 15:01:55.029000+00:00, expira None
-  estabelecimentos2: linhas 5489, criada 2026-05-11 15:04:52.402000+00:00, modificada 2026-05-11 15:04:52.402000+00:00, expira None
-  zarc: linhas 3856248, criada 2026-05-21 20:10:06.755000+00:00, modificada 2026-05-21 20:10:06.755000+00:00, expira None
-  zarc_janela: linhas 93608, criada 2026-05-22 12:45:25.315000+00:00, modificada 2026-05-22 12:45:25.315000+00:00, expira None
+  autores: linhas 105720, MB 153.4, criada 2026-05-18 17:42:40.681000+00:00, modificada 2026-05-18 17:42:40.681000+00:00, expira None
+  base_dashboard: linhas 1476288, MB 161.9, criada 2026-05-07 17:34:22.021000+00:00, modificada 2026-05-07 17:34:22.021000+00:00, expira None
+  base_dashboard2: linhas 1476288, MB 200.4, criada 2026-05-08 11:33:12.275000+00:00, modificada 2026-05-08 11:33:12.275000+00:00, expira None
+  base_dashboard_3: linhas 984192, MB 134.8, criada 2026-05-15 15:51:28.215000+00:00, modificada 2026-05-15 15:51:28.215000+00:00, expira None
+  cafe_idade_genero_long: linhas 78358, MB 7.7, criada 2026-05-12 18:42:35.503000+00:00, modificada 2026-05-12 18:42:35.503000+00:00, expira None
+  cafe_socio_prod_municipio: linhas 5597, MB 1.4, criada 2026-05-12 18:03:54.951000+00:00, modificada 2026-05-12 18:03:54.951000+00:00, expira None
+  dados_socioeconomicos: linhas 1201824, MB 164.1, criada 2026-05-12 15:01:55.029000+00:00, modificada 2026-05-12 15:01:55.029000+00:00, expira None
+  estabelecimentos2: linhas 5489, MB 0.8, criada 2026-05-11 15:04:52.402000+00:00, modificada 2026-05-11 15:04:52.402000+00:00, expira None
+  zarc: linhas 3856248, MB 781.4, criada 2026-05-21 20:10:06.755000+00:00, modificada 2026-05-21 20:10:06.755000+00:00, expira None
+  zarc_janela: linhas 93608, MB 18.9, criada 2026-05-22 12:45:25.315000+00:00, modificada 2026-05-22 12:45:25.315000+00:00, expira None
 DATASET ibge_cafe_teste: expiração padrão 5097600000 ms, criado 2026-11-25 10:38:08.465000+00:00
-  autores_teste: linhas 114547, criada 2026-11-26 14:45:01.398000+00:00, modificada 2026-12-05 18:00:39.642000+00:00, expira 2027-01-24 14:45:01.398000+00:00
-  base_dashboard_3_backup_20261125: linhas 984192, criada 2026-11-25 10:38:13.909000+00:00, modificada 2026-11-25 10:38:13.909000+00:00, expira 2027-01-23 10:38:13.909000+00:00
-  base_dashboard_3_teste: linhas 1073680, criada 2026-11-25 10:38:17.883000+00:00, modificada 2026-11-26 16:17:08.184000+00:00, expira 2027-01-23 10:38:17.883000+00:00
-  cafe_idade_genero_long_v2: linhas 78358, criada 2026-12-15 21:19:18.997000+00:00, modificada 2026-12-15 21:19:18.997000+00:00, expira 2027-02-12 21:19:18.997000+00:00
-  cafe_socio_prod_municipio_v2: linhas 5597, criada 2026-12-15 21:19:13.571000+00:00, modificada 2026-12-15 21:19:13.571000+00:00, expira 2027-02-12 21:19:13.571000+00:00
+  autores_teste: linhas 114547, MB 167.3, criada 2026-11-26 14:45:01.398000+00:00, modificada 2026-12-05 18:00:39.642000+00:00, expira 2027-01-24 14:45:01.398000+00:00
+  base_dashboard_3_backup_20261125: linhas 984192, MB 134.8, criada 2026-11-25 10:38:13.909000+00:00, modificada 2026-11-25 10:38:13.909000+00:00, expira 2027-01-23 10:38:13.909000+00:00
+  base_dashboard_3_teste: linhas 1073680, MB 147.0, criada 2026-11-25 10:38:17.883000+00:00, modificada 2026-11-26 16:17:08.184000+00:00, expira 2027-01-23 10:38:17.883000+00:00
+  cafe_idade_genero_long_v2: linhas 78358, MB 9.5, criada 2026-12-15 21:19:18.997000+00:00, modificada 2026-12-15 21:19:18.997000+00:00, expira 2027-02-12 21:19:18.997000+00:00
+  cafe_socio_prod_municipio_v2: linhas 5597, MB 1.9, criada 2026-12-15 21:19:13.571000+00:00, modificada 2026-12-15 21:19:13.571000+00:00, expira 2027-02-12 21:19:13.571000+00:00
