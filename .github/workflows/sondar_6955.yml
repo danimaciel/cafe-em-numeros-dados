@@ -1,0 +1,23 @@
+name: Sondar 6955 (tipologia, só leitura)
+on:
+  push:
+    branches: [claude/project-thread-wso4pt]
+    paths: [.github/workflows/sondar_6955.yml]
+permissions:
+  contents: write
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          A=https://servicodados.ibge.gov.br/api/v3/agregados
+          {
+          curl -s "$A/6955/metadados" | python3 -c "import json,sys;m=json.load(sys.stdin);[print(c['id'],c['nome'],[(x['id'],x['nome']) for x in c['categorias']]) for c in m['classificacoes']];print([(v['id'],v['nome']) for v in m['variaveis']])"
+          for v in 9504 10081; do
+            curl -s "$A/6955/periodos/2017/variaveis/$v?localidades=N1[all]&classificacao=829[all]|227[111647,111648]|218[46502]|12517[113601]" | python3 -c "import json,sys;r=json.load(sys.stdin);[print('$v',[c['categoria'] for c in x['classificacoes']],x['series'][0]['serie']) for x in r[0]['resultados']]"
+          done
+          } > dados/sondagem_6955.txt 2>&1
+          cat dados/sondagem_6955.txt
+          git config user.name "github-actions[bot]"; git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git add dados/sondagem_6955.txt; git commit -m "sondagem 6955"; git push
