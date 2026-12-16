@@ -137,6 +137,8 @@ def censo(M, fixos):
             k = C2K.get(int(r.cod_mun))
             if k and (r.estab_arabica_menos50 or r.estab_canephora_menos50):
                 M[k]['q'] = [int(r.estab_arabica_menos50), int(r.estab_canephora_menos50)]
+                if hasattr(r, 'estab_arabica_menos50_familiar'):  # agricultura familiar (aba Estabelecimentos soma os dois grupos)
+                    M[k]['q'] += [int(r.estab_arabica_menos50_familiar), int(r.estab_canephora_menos50_familiar)]
     s = pd.read_csv(fixos / 'censo2017_6768_produtores.csv.gz')
     for cod, g in s.groupby('cod_mun'):
         k = C2K.get(int(cod))
