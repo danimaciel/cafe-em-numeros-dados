@@ -1,5 +1,3 @@
-backup embrapa-cafe.ibge_cafe_teste.cafe_socio_prod_municipio_backup_20261215_2326 5597 linhas
-embrapa-cafe.ibge_cafe.cafe_socio_prod_municipio 5597 linhas; expira: None
-backup embrapa-cafe.ibge_cafe_teste.cafe_idade_genero_long_backup_20261215_2326 78358 linhas
-embrapa-cafe.ibge_cafe.cafe_idade_genero_long 78358 linhas; expira: None
+backup embrapa-cafe.ibge_cafe_teste.estabelecimentos2_backup_20261216_1026 5489 linhas
+embrapa-cafe.ibge_cafe.estabelecimentos2 5489 linhas; expira: None
 saida=0

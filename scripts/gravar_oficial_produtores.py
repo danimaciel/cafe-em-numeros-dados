@@ -20,7 +20,7 @@ if os.environ.get('GRAVAR_TABELA_REAL') != 'sim':
     sys.exit('GRAVAR_TABELA_REAL != sim: nada gravado.')
 P, OF, TE, LOC = 'embrapa-cafe', 'ibge_cafe', 'ibge_cafe_teste', 'southamerica-east1'
 cli = bigquery.Client(project=P, location=LOC)
-for t in ['cafe_socio_prod_municipio', 'cafe_idade_genero_long']:
+for t in os.environ.get('TABELAS', 'cafe_socio_prod_municipio cafe_idade_genero_long').split():
     oficial = f'{P}.{OF}.{t}'
     bk = f'{P}.{TE}.{t}_backup_{datetime.now():%Y%m%d_%H%M}'
     cli.copy_table(oficial, bk, job_config=bigquery.CopyJobConfig(write_disposition='WRITE_TRUNCATE')).result()

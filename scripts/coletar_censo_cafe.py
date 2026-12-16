@@ -3,7 +3,7 @@ estabelecimentos com café (aba Produtores da página).
 
 Grava em dados/site_fixos/:
   censo2017_6955_menos50pes.csv
-      Tabela 6955: estabelecimentos com menos de 50 pés de café (cod_mun, estab_arabica_menos50, estab_canephora_menos50)
+      Tabela 6955: estabelecimentos com menos de 50 pés de café (cod_mun, estab_arabica_menos50, estab_canephora_menos50, ..._familiar)
   censo2017_6883_cafe_atividade_principal.csv
       Tabela 6883, grupo e classe de atividade "Cultivo de café" (café como atividade principal):
       cod_mun, estab_cafe_total, estab_cafe_mulheres, estab_cafe_homens
@@ -90,10 +90,12 @@ def tabela_6768(uf):
 
 def tabela_6955_menos50(uf):
     url = (f"{API}/6955/periodos/2017/variaveis/10081?localidades=N6[N3[{uf}]]"
-           "&classificacao=829[46302]|227[111647,111648]|218[46502]|12517[113601]")
+           "&classificacao=829[46302,46304]|227[111647,111648]|218[46502]|12517[113601]")
     out = {}
     for res in pedir(url)[0]["resultados"]:
         esp = "a" if list(res["classificacoes"][1]["categoria"])[0] == "111647" else "c"
+        if list(res["classificacoes"][0]["categoria"])[0] == "46304":  # agricultura familiar
+            esp += "f"
         for s in res["series"]:
             out.setdefault(s["localidade"]["id"], {})[esp] = num(s["serie"]["2017"])
     return out
@@ -121,13 +123,15 @@ def main():
             h, m = v.get("Homens", 0), v.get("Mulheres", 0)
             if h or m:
                 f.write(f"{mun},{ida},{h},{m},{h + m}\n")
-    lq = sorted((int(k), v.get("a", 0), v.get("c", 0)) for k, v in pq.items() if v.get("a", 0) or v.get("c", 0))
+    lq = sorted((int(k), v.get("a", 0), v.get("c", 0), v.get("af", 0), v.get("cf", 0)) for k, v in pq.items() if v.get("a", 0) or v.get("c", 0))
     qa, qc = sum(x[1] for x in lq), sum(x[2] for x in lq)
     if (qa, qc) != BR_MENOS50:
         sys.exit(f"6955 (menos de 50 pés) não bate com o Brasil: {qa}/{qc} em vez de {BR_MENOS50}.")
     (raiz / "censo2017_6955_menos50pes.csv").write_text(
-        "cod_mun,estab_arabica_menos50,estab_canephora_menos50\n" + "".join(f"{a},{b},{d}\n" for a, b, d in lq), encoding="utf-8")
-    print(f"6955 menos de 50 pés: {len(lq)} municípios, arábica {qa}, canephora {qc}")
+        "cod_mun,estab_arabica_menos50,estab_canephora_menos50,estab_arabica_menos50_familiar,estab_canephora_menos50_familiar\n"
+        + "".join(f"{a},{b},{d},{e},{g}\n" for a, b, d, e, g in lq), encoding="utf-8")
+    print(f"6955 menos de 50 pés: {len(lq)} municípios, arábica {qa}, canephora {qc}, "
+          f"familiar {sum(x[3] for x in lq)} / {sum(x[4] for x in lq)}")
     print(f"6883: {len(linhas)} municípios, {tt} estabelecimentos, {tm} dirigidos por mulheres")
     print(f"6768 lavouras permanentes: {len({k[0] for k in p})} municípios; valores em sigilo: {sigilo}")
 
